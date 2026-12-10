@@ -1,0 +1,49 @@
+#include "chunk.hpp"
+
+Chunk::Chunk() {
+	code = new std::vector<InstCode>();
+	lines = new std::vector<std::pair<size_t, size_t> >();
+	values = new std::vector<Value>();
+}
+
+Chunk::~Chunk() {
+	delete code;
+	delete lines;
+	delete values;
+}
+
+void Chunk::writeCode(InstCode instcode, size_t line) {
+	if (lines->empty() || lines->back().second != line) {
+		lines->emplace_back(code->size(), line);
+	}
+	code->push_back(instcode);
+}
+
+size_t Chunk::addConstant(Value value) {
+	values->push_back(value);
+	return values->size()-1;
+}
+
+int Chunk::writeConstant(size_t constant, size_t line) {
+	return writeConstant(constant, line, OP_CONSTANT, OP_CONSTANT_LONG);
+}
+
+int Chunk::writeConstant(size_t constant, size_t line, OpCode sh, OpCode lng) {
+	if (constant < JAX_CHUNK_INST_MAX) {
+		writeCode(sh, line);
+		writeCode((InstCode) constant, line);
+		return 0;
+	} else if (constant < JAX_CHUNK_CONST_LONG_MAX) {
+		writeCode(lng, line);
+		for (int i = 0; i < 3; i++) {
+			writeCode((InstCode) constant&255, line);
+			constant >>= JAX_CHUNK_INST_SIZE;
+		}
+		return 0;
+	}
+	return 1;
+}
+
+size_t Chunk::getLineNo(size_t offset) {
+	return (std::lower_bound(lines->begin(), lines->end(), std::pair<size_t,size_t>(offset+1, 0)) - 1)->second;
+}

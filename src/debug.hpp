@@ -1,0 +1,16 @@
+#ifndef jax_debug_h
+#define jax_debug_h
+
+#include "common.hpp"
+#include "chunk.hpp"
+
+void debugChunkCode(Chunk* chunk);
+size_t debugInst(Chunk* chunk, size_t offset);
+
+size_t debugInstSimple(const char* name, size_t offset);
+size_t debugInstConstant(const char* name, Chunk* chunk, size_t offset);
+size_t debugInstByte(const char* name, Chunk* chunk, size_t offset);
+
+void debugChunkValues(Chunk* chunk);
+
+#endif

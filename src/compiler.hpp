@@ -1,0 +1,126 @@
+#ifndef jax_compiler_h
+#define jax_compiler_h
+
+#include "common.hpp"
+#include "chunk.hpp"
+#include "token.hpp"
+#include "scanner.hpp"
+#include "string.hpp"
+
+typedef enum {
+	PREC_NONE,
+	PREC_ASSIGN, // =
+	PREC_LOGIC_OR, // ||
+	PREC_LOGIC_AND, // &&
+	PREC_BIT_OR, // |
+	PREC_BIT_XOR, // ^
+	PREC_BIT_AND, // &
+	PREC_EQ, // == !=
+	PREC_COMP, // > < >= <=
+	PREC_SHIFT, // << >>
+	PREC_TERM, // + -
+	PREC_FACTOR, // * / %
+	PREC_UNARY, // ! ~ -
+	PREC_MEMBER, // . : ()
+	PREC_PRIMITIVE,
+} Precedence;
+
+struct Compiler;
+struct Parser {
+	Token current;
+	Token previous;
+
+	Compiler* compiler;
+	Scanner* scanner;
+	Chunk* chunk;
+
+	int flagError = 0;
+	bool panicMode = false;
+	bool assignFlag = true;
+
+	Parser();
+	~Parser();
+
+	int compile(std::string source, Chunk* chunk);
+	void endCompile();
+
+	void parsePrecedence(Precedence prec);
+
+	void decl();
+	void stmt();
+	void expr();
+	void ifStmt();
+	void block();
+	void group();
+	void binary();
+	void unary();
+
+	void print();
+
+	void variable();
+	void varGet(Token tok);
+	size_t varCaptureLocal(Token tok);
+	void varDecl();
+	size_t varName();
+	void varDefine(size_t glob);
+
+	size_t identifierConstant();
+	size_t identifierConstant(Token* tok);
+
+	void literal();
+	void integer();
+	void decimal();
+	void string();
+
+	Token advance();
+	bool match(TokenType type);
+	bool check(TokenType type);
+	void consume(TokenType type, const char* message);
+
+	Chunk* currentChunk();
+	void writeByte(InstCode byte);
+
+	template<typename ...Args>
+	void writeByte(InstCode byte, Args... bytes);
+
+	void writeConstant(size_t cid);
+	void writeConstant(Value v);
+	void writeGlobalDefine(size_t cid);
+	void writeGlobalRead(size_t cid);
+	void writeGlobalSet(size_t cid);
+	void writeLocalRead(size_t cid);
+	void writeLocalSet(size_t cid);
+
+	void errorCurrent(const char* message);
+	void error(const char* message);
+	void error(Token *tok, const char* message);
+};
+
+typedef std::function<void(Parser&)> ParseFn;
+
+typedef struct {
+	ParseFn prefix;
+	ParseFn infix;
+	Precedence precedence;
+} ParseRule;
+
+struct Local {
+	Token name;
+	int depth;
+};
+
+struct Compiler {
+	std::vector<Local> locals = std::vector<Local>();
+	int scope = 0;
+	Parser* parser;
+
+	Compiler(Parser* p);
+
+	void scopeUp();
+	void scopeDown();
+
+	void addLocal(Token t);
+	void initialised();
+};
+
+#endif

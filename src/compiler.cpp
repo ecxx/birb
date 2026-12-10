@@ -1,0 +1,422 @@
+#include "compiler.hpp"
+#include "scanner.hpp"
+#include "vm.hpp"
+
+#define P &Parser
+ParseRule rules[] = {
+	[TOKEN_LT_PEREN] 		= {P::group,	nullptr,	PREC_NONE},
+	[TOKEN_RT_PEREN] 		= {nullptr, 	nullptr,	PREC_NONE},
+	[TOKEN_LT_BRACE] 		= {nullptr, 	nullptr,	PREC_NONE},
+	[TOKEN_RT_BRACE] 		= {nullptr, 	nullptr,	PREC_NONE},
+	[TOKEN_COMMA] 			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_PERIOD]			= {nullptr, 	nullptr,	PREC_NONE},
+	[TOKEN_COLON]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_SEMICOLON]		= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_PLUS] 			= {nullptr,		P::binary,	PREC_TERM},
+	[TOKEN_MINUS]			= {P::unary, 	P::binary,	PREC_TERM},
+	[TOKEN_STAR]			= {nullptr,		P::binary,	PREC_FACTOR},
+	[TOKEN_SLASH]			= {nullptr,		P::binary,	PREC_FACTOR},
+	[TOKEN_PERCENT]			= {nullptr,		nullptr,	PREC_FACTOR},
+	[TOKEN_LESS] 			= {nullptr, 	P::binary,	PREC_COMP},
+	[TOKEN_LESS_EQUAL] 		= {nullptr, 	P::binary,	PREC_COMP},
+	[TOKEN_LESS_LESS] 		= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_GREATER] 		= {nullptr,		P::binary,	PREC_COMP},
+	[TOKEN_GREATER_EQUAL]	= {nullptr, 	P::binary,	PREC_COMP},
+	[TOKEN_GREATER_GREATER]	= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_EQUAL]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_EQUAL_EQUAL]		= {nullptr,		P::binary,	PREC_EQ},
+	[TOKEN_BANG]			= {P::unary,	nullptr,	PREC_UNARY},
+	[TOKEN_BANG_EQUAL]		= {nullptr,		P::binary,	PREC_EQ},
+	[TOKEN_PIPE]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_PIPE_PIPE]		= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_AMP]				= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_AMP_AMP]			= {nullptr,		nullptr,	PREC_NONE},	
+	[TOKEN_CARET]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_TILDE]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_VAR]				= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_CONST]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_IF]				= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_ELSE]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_FOR]				= {nullptr,		nullptr,	PREC_NONE},	
+	[TOKEN_WHILE]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_FN]				= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_RETURN]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_CLASS]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_SUPER]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_THIS]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_PRINT]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_IDENTIFIER]		= {P::variable,	nullptr,	PREC_NONE},
+	[TOKEN_INTEGER]			= {P::integer,	nullptr,	PREC_NONE},	
+	[TOKEN_FLOAT]			= {P::decimal,	nullptr,	PREC_NONE},
+	[TOKEN_STRING]			= {P::string,	nullptr,	PREC_NONE},
+	[TOKEN_CHAR]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_TRUE]			= {P::literal,	nullptr,	PREC_NONE},
+	[TOKEN_FALSE]			= {P::literal,	nullptr,	PREC_NONE},
+	[TOKEN_NIL]				= {P::literal,	nullptr,	PREC_NONE},
+	[TOKEN_EOF]				= {nullptr,		nullptr,	PREC_NONE},
+};
+#undef P
+
+Parser::Parser() {
+	compiler = new Compiler(this);
+}
+
+Parser::~Parser() {
+	delete compiler;
+}
+
+int Parser::compile(std::string source, Chunk* chk) {
+	scanner = new Scanner(source);
+	flagError = 0;
+	panicMode = false;
+	chunk = chk;
+
+	advance();
+	
+	while (!match(TOKEN_EOF)) {
+    	decl();
+	}
+
+	endCompile();
+	delete scanner;
+	return flagError;
+}
+
+void Parser::endCompile() {
+	writeByte(OP_RETURN);
+}
+
+void Parser::parsePrecedence(Precedence prec) {
+	advance();
+
+	assignFlag = prec <= PREC_ASSIGN;
+	ParseFn prefix = rules[previous.type].prefix;
+	if (prefix == nullptr) {
+		return error("Expected expression.");
+	}
+	prefix(*this);
+
+	while (prec <= rules[current.type].precedence) {
+		advance();
+		ParseFn infix = rules[previous.type].infix;
+		infix(*this);
+	}
+
+	if (assignFlag && match(TOKEN_EQUAL)) {
+		error("Invalid assignment target.");
+	}
+}
+
+void Parser::decl() {
+	stmt();
+
+	//if (panicMode) sync();
+}
+
+void Parser::stmt() {
+	switch (current.type) {
+		case TOKEN_PRINT: advance(); 
+			return print();
+		case TOKEN_VAR: advance(); 
+			return varDecl();
+		case TOKEN_LT_BRACE: advance();
+			compiler->scopeUp();
+			block();
+			compiler->scopeDown();
+			break;
+		case TOKEN_IF: advance();
+			return ifStmt();
+		default:
+			expr();
+			consume(TOKEN_SEMICOLON, "Expect ';' after expression.");
+			writeByte(OP_POP);
+	}
+}
+
+void Parser::expr() {
+	parsePrecedence(PREC_ASSIGN);
+}
+
+void Parser::ifStmt() {
+	consume(TOKEN_LT_PEREN, "Expect '(' after if.");
+	expr();
+	consume(TOKEN_RT_PEREN, "Expect ')' after condition.");
+	
+}
+
+void Parser::group() {
+	expr();
+	consume(TOKEN_RT_PEREN, "Expected ')' after expression.");
+}
+
+void Parser::binary() {
+	TokenType operatorType = previous.type;
+	ParseRule rule = rules[operatorType];
+	parsePrecedence((Precedence)(rule.precedence + 1));
+	switch (operatorType) {
+		case TOKEN_PLUS: return writeByte(OP_ADD);
+		case TOKEN_MINUS: return writeByte(OP_SUB);
+		case TOKEN_STAR: return writeByte(OP_MUL);
+		case TOKEN_SLASH: return writeByte(OP_DIV);
+		case TOKEN_EQUAL_EQUAL: return writeByte(OP_EQUAL);
+		case TOKEN_LESS: return writeByte(OP_LESS);
+		case TOKEN_GREATER: return writeByte(OP_GREATER);
+		case TOKEN_BANG_EQUAL: return writeByte(OP_EQUAL, OP_LNOT);
+		case TOKEN_LESS_EQUAL: return writeByte(OP_GREATER, OP_LNOT);
+		case TOKEN_GREATER_EQUAL: return writeByte(OP_LESS, OP_LNOT);
+		default: return; // Unreachable.
+	}
+}
+
+void Parser::block() {
+	while (!check(TOKEN_RT_BRACE) && !check(TOKEN_EOF)) decl();
+	consume(TOKEN_RT_BRACE, "Expect '}' after block.");
+}
+
+void Parser::unary() {
+	TokenType operatorType = previous.type;
+	parsePrecedence(PREC_UNARY);
+	switch (operatorType) {
+		case TOKEN_MINUS: writeByte(OP_NEGATE); break;
+		case TOKEN_BANG: writeByte(OP_LNOT); break;
+		default: return;
+	} 
+}
+
+void Parser::print() {
+	expr();
+	consume(TOKEN_SEMICOLON, "Expect ';' after value.");
+	writeByte(OP_PRINT);
+}
+
+void Parser::variable() {
+	varGet(previous);
+}
+
+void Parser::varGet(Token tok) {
+	size_t arg = varCaptureLocal(tok);
+	
+	if (arg != -1) {
+		if (assignFlag && match(TOKEN_EQUAL)) {
+			expr();
+			writeLocalSet(arg);
+		} else {
+			writeLocalRead(arg);
+		}
+	} else {
+		arg = identifierConstant(&tok);
+		if (assignFlag && match(TOKEN_EQUAL)) {
+			expr();
+			writeGlobalSet(arg);
+		} else {
+			writeGlobalRead(arg);
+		}
+	}
+}
+
+size_t Parser::varCaptureLocal(Token tok) {
+	for (std::vector<Local>::reverse_iterator it = compiler->locals.rbegin(); it != compiler->locals.rend(); it++) {
+		if (tok.equal(it->name)) {
+			if (it->depth == -1) {
+    			error("Access of variable during initialisation.");
+    		}
+			return std::distance(it, compiler->locals.rend()) - 1;
+		}
+	}
+	return -1;
+}
+
+void Parser::varDecl() {
+	size_t glob = varName();
+
+	if (match(TOKEN_EQUAL)) {
+		expr();
+	} else {
+		writeByte(OP_NIL);
+	}
+
+	consume(TOKEN_SEMICOLON, "Expect ';' after variable declaration.");
+
+	varDefine(glob);
+}
+
+size_t Parser::varName() {
+	consume(TOKEN_IDENTIFIER, "Expected variable name after 'var'.");
+
+	if (compiler->scope) {
+
+		for (std::vector<Local>::reverse_iterator it = compiler->locals.rbegin(); it != compiler->locals.rend(); it++) {
+			if (it->depth != -1 && it->depth < compiler->scope) break;
+			if (previous.equal(it->name)) {
+				error("Variable defined twice in this scope");
+			}
+		}
+
+		compiler->addLocal(previous);
+		return 0;
+	} else {
+		return identifierConstant();
+	}
+}
+
+void Parser::varDefine(size_t glob) {
+	if (compiler->scope) return compiler->initialised();
+	writeGlobalDefine(glob);
+}
+
+size_t Parser::identifierConstant() {
+	return identifierConstant(&previous);
+}
+
+size_t Parser::identifierConstant(Token* tok) {
+	Object* obj = StringObject::intern(tok->start, tok->start + tok->length);
+	return currentChunk()->addConstant(Value(obj));
+}
+
+void Parser::literal() {
+	switch (previous.type) {
+		case TOKEN_NIL: return writeByte(OP_NIL);
+		case TOKEN_FALSE: return writeByte(OP_FALSE);
+		case TOKEN_TRUE: return writeByte(OP_TRUE);
+		default: return; // Unreachable.
+	}
+}
+
+void Parser::integer() {
+	std::string temp(previous.start, previous.start + previous.length);
+	writeConstant(Value(std::stoll(temp)));
+}
+
+void Parser::decimal() {
+	std::string temp(previous.start, previous.start + previous.length);
+	writeConstant(Value(std::stod(temp)));;
+}
+
+void Parser::string() {
+	Object *obj = StringObject::intern(
+		previous.start+1, 
+		previous.start+previous.length-1
+	);
+	writeConstant(Value(obj));
+}
+
+
+
+Token Parser::advance() {
+	previous = current;
+	while ((current = scanner->scanToken()).isError()) {
+		errorCurrent(current.getErrorMessage());
+	}
+	return current;
+}
+
+bool Parser::match(TokenType type) {
+	if (current.type != type) return false;
+	advance();
+	return true;
+}
+
+bool Parser::check(TokenType type) {
+	return (current.type == type);
+}
+
+
+void Parser::consume(TokenType type, const char* message) {
+	if (current.type == type) advance();
+	else errorCurrent(message);
+}
+
+Chunk* Parser::currentChunk() {
+	return chunk;
+}
+
+void Parser::writeByte(InstCode byte) {
+	currentChunk()->writeCode(byte, current.line);
+}
+
+template<typename ...Args>
+void Parser::writeByte(InstCode byte, Args... bytes) {
+	writeByte(byte);
+	writeByte(bytes...);
+}
+
+void Parser::writeConstant(size_t cid) {
+	currentChunk()->writeConstant(cid, current.line);
+}
+
+void Parser::writeConstant(Value v) {
+	writeConstant(currentChunk()->addConstant(v));
+}
+
+void Parser::writeGlobalDefine(size_t cid) {
+	currentChunk()->writeConstant(cid, current.line, OP_DEFGLOB, OP_DEFGLOB_LONG);
+}
+
+void Parser::writeGlobalRead(size_t cid) {
+	currentChunk()->writeConstant(cid, current.line, OP_GETGLOB, OP_GETGLOB_LONG);
+}
+
+void Parser::writeGlobalSet(size_t cid) {
+	currentChunk()->writeConstant(cid, current.line, OP_SETGLOB, OP_SETGLOB_LONG);
+}
+
+void Parser::writeLocalRead(size_t cid) {
+	currentChunk()->writeConstant(cid, current.line, OP_GETLOCAL, OP_GETLOCAL_LONG);
+}
+
+void Parser::writeLocalSet(size_t cid) {
+	currentChunk()->writeConstant(cid, current.line, OP_SETLOCAL, OP_SETLOCAL_LONG);
+}
+
+void Parser::errorCurrent(const char* message) {
+	return error(&current, message);
+}
+
+void Parser::error(const char* message) {
+	return error(&previous, message);
+}
+
+void Parser::error(Token *tok, const char* message) {
+	if (panicMode) return;
+	panicMode = true;
+	fprintf(stderr, "[Line %d] Error", tok->line);
+	if (tok->isError()) {
+		fprintf(stderr, " at '%.*s'", tok->length, tok->start);
+	} else if (tok->type == TOKEN_EOF) {
+		fprintf(stderr, " at end");
+	} else {
+		fprintf(stderr, " at '%.*s'", tok->length, tok->start);
+	}
+	fprintf(stderr, ": %s\n", message);
+	flagError = true;
+}
+
+
+// compiler stuff
+Compiler::Compiler(Parser* p) {
+	parser = p;
+}
+
+void Compiler::scopeUp() {
+	scope++;
+}
+
+void Compiler::scopeDown() {
+	scope--;
+	while (locals.size() && locals.back().depth > scope) {
+		parser->writeByte(OP_POP);
+		locals.pop_back();
+	}
+}
+
+void Compiler::addLocal(Token t) {
+	if (locals.size() == JAX_CHUNK_CONST_LONG_MAX) {
+		parser->error("Too many local variables.");
+	} else {
+		locals.push_back({t, -1});
+	}
+}
+
+void Compiler::initialised() {
+	locals[locals.size()-1].depth = scope;
+}
