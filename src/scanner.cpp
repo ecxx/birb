@@ -154,9 +154,13 @@ if((it-start == sizeof(str)-1) && std::equal(start, it, str))\
 	while (isDigit(peek()) || isAlpha(peek())) advance(); 
 
 	switch(*start) {
+		case 'b': 
+			scanKW("break",TOKEN_BREAK); 
+			break;
 		case 'c': 
 			scanKW("class",TOKEN_CLASS); 
 			scanKW("const",TOKEN_CONST); 
+			scanKW("continue",TOKEN_CONTINUE); 
 			break;
 		case 'e': scanKW("else",TOKEN_ELSE); break;
 		case 'f': 

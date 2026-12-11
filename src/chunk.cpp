@@ -12,11 +12,12 @@ Chunk::~Chunk() {
 	delete values;
 }
 
-void Chunk::writeCode(InstCode instcode, size_t line) {
+size_t Chunk::writeCode(InstCode instcode, size_t line) {
 	if (lines->empty() || lines->back().second != line) {
 		lines->emplace_back(code->size(), line);
 	}
 	code->push_back(instcode);
+	return (code->size()-1);
 }
 
 size_t Chunk::addConstant(Value value) {
@@ -33,15 +34,19 @@ int Chunk::writeConstant(size_t constant, size_t line, OpCode sh, OpCode lng) {
 		writeCode(sh, line);
 		writeCode((InstCode) constant, line);
 		return 0;
-	} else if (constant < JAX_CHUNK_CONST_LONG_MAX) {
-		writeCode(lng, line);
-		for (int i = 0; i < 3; i++) {
-			writeCode((InstCode) constant&255, line);
-			constant >>= JAX_CHUNK_INST_SIZE;
-		}
-		return 0;
+	} else {
+		return writeConstantLong(constant, line, lng);
 	}
-	return 1;
+}
+
+int Chunk::writeConstantLong(size_t constant, size_t line, OpCode code) {
+	if (constant >= JAX_CHUNK_CONST_LONG_MAX) return 1;
+	writeCode(code, line);
+	for (int i = 0; i < 3; i++) {
+		writeCode((InstCode) constant&255, line);
+		constant >>= JAX_CHUNK_INST_SIZE;
+	}
+	return 0;
 }
 
 size_t Chunk::getLineNo(size_t offset) {

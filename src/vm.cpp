@@ -72,6 +72,14 @@ void VM::addObject(Object* o) {
 void VM::loadChunk(Chunk* newchunk) {
 	chunk = newchunk;
 	ip = chunk->code->begin();
+
+#ifdef DEBUG_TRACE_COMPILE
+	printf("-- Chunk Code --\n");
+	debugChunkCode(chunk);
+	printf("\n-- Chunk Values --\n");
+	debugChunkValues(chunk);
+	printf("\n\n");
+#endif
 }
 
 void VM::defineGlobal(Value glob) {
@@ -130,14 +138,14 @@ InterpretResult VM::interpret() {
 #define VM_BIN_OP(op) \
 	do { \
     	Value b = stackPop(), a = stackPop();\
-		Value v = a op b; \
+		Value v = a.op(b); \
 		if (v.type != VALUE_ERROR) stackPush(v);\
 		else EXIT_WITH_ERROR("Invalid Operation");\
     } while (false)
 
 #define VM_UNARY_OP(op) \
 	do { \
-		Value v = (op stackPop()); \
+		Value v = (stackPop().op()); \
 		if (v.type != VALUE_ERROR) stackPush(v); \
 		else EXIT_WITH_ERROR("Invalid Operation"); \
 	} while (false);
@@ -155,6 +163,7 @@ InterpretResult VM::interpret() {
 
 		InstCode instruction = nextByte();
 		Value val;
+		size_t jump;
 		InterpretResult res;
 		switch (instruction) {
 			case OP_CONSTANT:
@@ -165,18 +174,18 @@ InterpretResult VM::interpret() {
 				val = readConstantLong();
 				stackPush(val);
 				break;
-			case OP_NEGATE: VM_UNARY_OP(-); break;
-			case OP_LNOT: VM_UNARY_OP(!); break;
+			case OP_NEGATE: VM_UNARY_OP(operator-); break;
+			case OP_LNOT: VM_UNARY_OP(operator!); break;
 			case OP_TRUE: stackPush(Value(true)); break;
 			case OP_FALSE: stackPush(Value(false)); break;
 			case OP_NIL: stackPush(Value()); break;
-			case OP_ADD: VM_BIN_OP(+); break;
-			case OP_SUB: VM_BIN_OP(-); break;
-			case OP_MUL: VM_BIN_OP(*); break;
-			case OP_DIV: VM_BIN_OP(/); break;
-			case OP_EQUAL: VM_BIN_OP(==); break;
-			case OP_LESS: VM_BIN_OP(<); break;
-			case OP_GREATER: VM_BIN_OP(>); break;
+			case OP_ADD: VM_BIN_OP(operator+); break;
+			case OP_SUB: VM_BIN_OP(operator-); break;
+			case OP_MUL: VM_BIN_OP(operator*); break;
+			case OP_DIV: VM_BIN_OP(operator/); break;
+			case OP_EQUAL: VM_BIN_OP(operator==); break;
+			case OP_LESS: VM_BIN_OP(operator<); break;
+			case OP_GREATER: VM_BIN_OP(operator>); break;
 			case OP_PRINT: 
 				if (stackEmpty()) EXIT_WITH_ERROR("<E> Empty Stack on Print");
 				val = stackPop();
@@ -217,6 +226,22 @@ InterpretResult VM::interpret() {
 				break;
 			case OP_SETLOCAL_LONG:
 				setLocal(readLong());
+				break;
+			case OP_JMP:
+				jump = readLong();
+				ip += jump;
+				break;
+			case OP_J_TRUE:
+				jump = readLong();
+				if (stackTop().truthValue()) ip += jump;
+				break;
+			case OP_J_FALSE:
+				jump = readLong();
+				if (!(stackTop().truthValue())) ip += jump;
+				break;
+			case OP_J_NEG:
+				jump = readLong();
+				ip -= jump;
 				break;
 			case OP_RETURN:
 				return INTERPRET_OK;

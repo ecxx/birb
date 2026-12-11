@@ -32,6 +32,8 @@ struct Value {
 	void printDef();
 	void printVal();
 
+	bool truthValue();
+
 	Value operator-();
 	Value operator!();
 

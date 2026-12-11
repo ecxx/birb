@@ -28,9 +28,9 @@ ParseRule rules[] = {
 	[TOKEN_BANG]			= {P::unary,	nullptr,	PREC_UNARY},
 	[TOKEN_BANG_EQUAL]		= {nullptr,		P::binary,	PREC_EQ},
 	[TOKEN_PIPE]			= {nullptr,		nullptr,	PREC_NONE},
-	[TOKEN_PIPE_PIPE]		= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_PIPE_PIPE]		= {nullptr,		P::binary,	PREC_LOGIC_OR},
 	[TOKEN_AMP]				= {nullptr,		nullptr,	PREC_NONE},
-	[TOKEN_AMP_AMP]			= {nullptr,		nullptr,	PREC_NONE},	
+	[TOKEN_AMP_AMP]			= {nullptr,		P::binary,	PREC_LOGIC_AND},	
 	[TOKEN_CARET]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_TILDE]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_VAR]				= {nullptr,		nullptr,	PREC_NONE},
@@ -39,6 +39,8 @@ ParseRule rules[] = {
 	[TOKEN_ELSE]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_FOR]				= {nullptr,		nullptr,	PREC_NONE},	
 	[TOKEN_WHILE]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_BREAK]			= {nullptr,		nullptr,	PREC_NONE},	
+	[TOKEN_CONTINUE]		= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_FN]				= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_RETURN]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_CLASS]			= {nullptr,		nullptr,	PREC_NONE},
@@ -115,6 +117,7 @@ void Parser::decl() {
 
 void Parser::stmt() {
 	switch (current.type) {
+		case TOKEN_SEMICOLON: advance(); return;
 		case TOKEN_PRINT: advance(); 
 			return print();
 		case TOKEN_VAR: advance(); 
@@ -126,6 +129,14 @@ void Parser::stmt() {
 			break;
 		case TOKEN_IF: advance();
 			return ifStmt();
+		case TOKEN_WHILE: advance();
+			return whileStmt();
+		case TOKEN_FOR: advance();
+			return forStmt();
+		case TOKEN_BREAK: advance();
+			return breakStmt();
+		case TOKEN_CONTINUE: advance();
+			return contStmt();
 		default:
 			expr();
 			consume(TOKEN_SEMICOLON, "Expect ';' after expression.");
@@ -137,13 +148,6 @@ void Parser::expr() {
 	parsePrecedence(PREC_ASSIGN);
 }
 
-void Parser::ifStmt() {
-	consume(TOKEN_LT_PEREN, "Expect '(' after if.");
-	expr();
-	consume(TOKEN_RT_PEREN, "Expect ')' after condition.");
-	
-}
-
 void Parser::group() {
 	expr();
 	consume(TOKEN_RT_PEREN, "Expected ')' after expression.");
@@ -152,6 +156,20 @@ void Parser::group() {
 void Parser::binary() {
 	TokenType operatorType = previous.type;
 	ParseRule rule = rules[operatorType];
+
+	size_t logic_jump;
+	switch (operatorType) {
+		case TOKEN_AMP_AMP:
+			logic_jump = writeJump(OP_J_FALSE);
+			writeByte(OP_POP); 
+			break;
+		case TOKEN_PIPE_PIPE:
+			logic_jump = writeJump(OP_J_TRUE);
+			writeByte(OP_POP); 
+			break;
+		default: break;
+	}
+
 	parsePrecedence((Precedence)(rule.precedence + 1));
 	switch (operatorType) {
 		case TOKEN_PLUS: return writeByte(OP_ADD);
@@ -164,6 +182,9 @@ void Parser::binary() {
 		case TOKEN_BANG_EQUAL: return writeByte(OP_EQUAL, OP_LNOT);
 		case TOKEN_LESS_EQUAL: return writeByte(OP_GREATER, OP_LNOT);
 		case TOKEN_GREATER_EQUAL: return writeByte(OP_LESS, OP_LNOT);
+		case TOKEN_AMP_AMP:
+		case TOKEN_PIPE_PIPE:
+			return patchJump(logic_jump);
 		default: return; // Unreachable.
 	}
 }
@@ -187,6 +208,99 @@ void Parser::print() {
 	expr();
 	consume(TOKEN_SEMICOLON, "Expect ';' after value.");
 	writeByte(OP_PRINT);
+}
+
+
+void Parser::ifStmt() {
+	consume(TOKEN_LT_PEREN, "Expect '(' after if.");
+	expr();
+	consume(TOKEN_RT_PEREN, "Expect ')' after condition.");
+
+	size_t i_jmp = writeJump(OP_J_FALSE);
+	writeByte(OP_POP);
+	stmt();
+
+	size_t e_jmp = writeJump(OP_JMP);
+	patchJump(i_jmp);
+	writeByte(OP_POP);
+	if (match(TOKEN_ELSE)) stmt();
+	patchJump(e_jmp);
+
+}
+
+void Parser::whileStmt() {
+	size_t loopStart = currentChunk()->code->size();
+	consume(TOKEN_LT_PEREN, "Expect '(' after while.");
+	expr();
+	consume(TOKEN_RT_PEREN, "Expect ')' after condition.");
+
+	size_t ex_jmp = writeJump(OP_J_FALSE);
+	writeByte(OP_POP);
+	stmt();
+	writeJump(OP_J_NEG, loopStart);
+
+	patchJump(ex_jmp);
+	writeByte(OP_POP);
+}
+
+void Parser::forStmt() {
+	compiler->loopUp();
+	consume(TOKEN_LT_PEREN, "Expect '(' after for.");
+	if (match(TOKEN_SEMICOLON)) {
+	} else if (match(TOKEN_VAR)) {
+		varDecl();
+	} else {
+		expr();
+	}
+	size_t loopStart = currentChunk()->code->size();
+	if (match(TOKEN_SEMICOLON)) {
+		writeByte(OP_TRUE);
+	} else {
+		expr();
+		consume(TOKEN_SEMICOLON, "Expect ';' after loop condition.");
+	}
+	size_t loopExit = currentChunk()->code->size();
+	size_t e_jmp = writeJump(OP_J_FALSE);
+	writeByte(OP_POP);
+	if (!match(TOKEN_RT_PEREN)) {
+		size_t bodyJump = writeJump(OP_JMP);
+		size_t incrementStart = currentChunk()->code->size();
+		expr();
+		writeByte(OP_POP);
+		consume(TOKEN_RT_PEREN, "Expect ')' after for clause.");
+
+		writeJump(OP_J_NEG, loopStart);
+		loopStart = incrementStart;
+		patchJump(bodyJump);
+	}
+
+	std::swap(compiler->activeLoopStart, loopStart);
+	std::swap(compiler->activeLoopExit, loopExit);
+
+	stmt();
+
+	std::swap(compiler->activeLoopStart, loopStart);
+	std::swap(compiler->activeLoopExit, loopExit);
+
+	writeJump(OP_J_NEG, loopStart);
+
+	patchJump(e_jmp);
+	writeByte(OP_POP);
+
+	compiler->loopDown();
+}
+
+void Parser::breakStmt() {
+	if (compiler->loopScope == 0) return error("'break' found outside loop.");
+	writeByte(OP_FALSE);
+	writeJump(OP_J_NEG, compiler->activeLoopExit);
+	consume(TOKEN_SEMICOLON, "Expect ';' after break.");
+}
+
+void Parser::contStmt() {
+	if (compiler->loopScope == 0) return error("'continue' found outside loop.");	
+	writeJump(OP_J_NEG, compiler->activeLoopStart);
+	consume(TOKEN_SEMICOLON, "Expect ';' after continue.");
 }
 
 void Parser::variable() {
@@ -368,6 +482,30 @@ void Parser::writeLocalSet(size_t cid) {
 	currentChunk()->writeConstant(cid, current.line, OP_SETLOCAL, OP_SETLOCAL_LONG);
 }
 
+size_t Parser::writeJump(OpCode inst) {
+	currentChunk()->writeConstantLong(0, current.line, inst);
+	return currentChunk()->code->size();
+}
+
+size_t Parser::writeJump(OpCode inst, size_t target) {
+	size_t offset = currentChunk()->code->size() - target + 1 + JAX_CHUNK_CONST_LONG_SZ;
+	int result = currentChunk()->writeConstantLong(offset, current.line, inst);
+	if (result != 0) error("<E> Out of instruction memory.");
+	return currentChunk()->code->size();
+}
+
+void Parser::patchJump(size_t offset) {
+	size_t jump = currentChunk()->code->size() - offset;
+	if (jump >= JAX_CHUNK_CONST_LONG_MAX) {
+		error("<E> Out of instruction memory.");
+	}
+	size_t _j = jump;
+	for (size_t i = offset-3; i < offset; i++) {
+		(*currentChunk()->code)[i] = (InstCode) _j&255;
+		_j >>= JAX_CHUNK_INST_SIZE;
+	}
+}
+
 void Parser::errorCurrent(const char* message) {
 	return error(&current, message);
 }
@@ -407,6 +545,16 @@ void Compiler::scopeDown() {
 		parser->writeByte(OP_POP);
 		locals.pop_back();
 	}
+}
+
+void Compiler::loopUp() {
+	loopScope++;
+	scopeUp();
+}
+
+void Compiler::loopDown() {
+	loopScope--;
+	scopeDown();
 }
 
 void Compiler::addLocal(Token t) {

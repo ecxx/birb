@@ -62,6 +62,21 @@ void Value::printVal() {
 	}
 }
 
+bool Value::truthValue() {
+	switch (type) {
+		case VALUE_DOUBLE:
+			return (val._flt != 0.0);
+		case VALUE_INT:
+			return (val._int != 0);
+		case VALUE_BOOL:
+			return (val._bool);
+		case VALUE_NULL:
+			return false;
+		default:
+			return true;
+	}
+}
+
 Value Value::operator-() {
 	switch (type) {
 		case VALUE_DOUBLE:
@@ -75,7 +90,7 @@ Value Value::operator-() {
 
 Value Value::operator!() {
 	switch (type) {
-		case VALUE_DOUBLE: return Value(val._flt == 0);
+		case VALUE_DOUBLE: return Value(val._flt == 0.0);
 		case VALUE_INT: return Value(val._int == 0);
 		case VALUE_BOOL: return Value(!val._bool);
 		case VALUE_NULL: return Value(true);

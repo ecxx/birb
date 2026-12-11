@@ -73,6 +73,14 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 			return debugInstByte("OP_SETLOCAL", chunk, offset);
 		case OP_SETLOCAL_LONG:
 			return debugInstByte("OP_SETLOCAL_LONG", chunk, offset);
+		case OP_JMP:
+			return debugInstJump("OP_JMP", chunk, offset);
+		case OP_J_TRUE:
+			return debugInstJump("OP_J_TRUE", chunk, offset);
+		case OP_J_FALSE:
+			return debugInstJump("OP_J_FALSE", chunk, offset);
+		case OP_J_NEG:
+			return debugInstJump("OP_J_NEG", chunk, offset);
 		default:
 			printf("Unknown Opcode %d\n", inst);
 			return offset+1;
@@ -106,10 +114,32 @@ size_t debugInstConstant(const char* name, Chunk* chunk, size_t offset) {
 			offset = offset + 2;
 			break;
 	}
-	printf("%-16s % 6X -> ", name, constant);
+	printf("%-16s % 6X: ", name, constant);
 	chunk->values->at(constant).printDef();
 	printf("\n");
 	return offset;
+
+}
+
+size_t debugInstJump(const char* name, Chunk* chunk, size_t offset) {
+
+	size_t jump = 0;
+	for (int i = 0; i < JAX_CHUNK_CONST_LONG_SZ; i++) {
+		jump ^= (((size_t)(chunk->code->at(offset+1+i))) << (i * JAX_CHUNK_INST_SIZE));
+	}
+
+	size_t jumpto = 0;
+	switch (chunk->code->at(offset)) {
+		case OP_J_NEG:
+			jumpto = offset - jump + 4;
+			break;
+		default:
+			jumpto = offset + jump + 4;
+	}
+
+	printf("%-16s % 6X: %04zX -> %04zX", name, jump, offset, jumpto);
+	printf("\n");
+	return offset+4;
 
 }
 
@@ -130,7 +160,7 @@ size_t debugInstByte(const char* name, Chunk* chunk, size_t offset) {
 			offset = offset + 2;
 			break;
 	}
-	printf("%-16s % 6X .\n", name, constant);
+	printf("%-16s % 6X.\n", name, constant);
 	return offset;
 
 }

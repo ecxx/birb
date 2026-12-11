@@ -9,6 +9,7 @@ size_t debugInst(Chunk* chunk, size_t offset);
 
 size_t debugInstSimple(const char* name, size_t offset);
 size_t debugInstConstant(const char* name, Chunk* chunk, size_t offset);
+size_t debugInstJump(const char* name, Chunk* chunk, size_t offset);
 size_t debugInstByte(const char* name, Chunk* chunk, size_t offset);
 
 void debugChunkValues(Chunk* chunk);

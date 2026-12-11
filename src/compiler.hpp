@@ -49,13 +49,19 @@ struct Parser {
 	void decl();
 	void stmt();
 	void expr();
-	void ifStmt();
 	void block();
 	void group();
 	void binary();
 	void unary();
 
 	void print();
+
+	void ifStmt();
+	void whileStmt();
+	void forStmt();
+
+	void breakStmt();
+	void contStmt();
 
 	void variable();
 	void varGet(Token tok);
@@ -91,6 +97,10 @@ struct Parser {
 	void writeLocalRead(size_t cid);
 	void writeLocalSet(size_t cid);
 
+	size_t writeJump(OpCode inst);
+	size_t writeJump(OpCode inst, size_t target);
+	void patchJump(size_t offset);
+
 	void errorCurrent(const char* message);
 	void error(const char* message);
 	void error(Token *tok, const char* message);
@@ -114,10 +124,17 @@ struct Compiler {
 	int scope = 0;
 	Parser* parser;
 
+	int loopScope = 0;
+	size_t activeLoopStart;
+	size_t activeLoopExit;
+
 	Compiler(Parser* p);
 
 	void scopeUp();
 	void scopeDown();
+
+	void loopUp();
+	void loopDown();
 
 	void addLocal(Token t);
 	void initialised();
