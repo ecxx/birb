@@ -308,7 +308,7 @@ void Parser::variable() {
 }
 
 void Parser::varGet(Token tok) {
-	size_t arg = varCaptureLocal(tok);
+	size_t arg = compiler->findLocal(tok);
 	
 	if (arg != -1) {
 		if (assignFlag && match(TOKEN_EQUAL)) {
@@ -326,18 +326,6 @@ void Parser::varGet(Token tok) {
 			writeGlobalRead(arg);
 		}
 	}
-}
-
-size_t Parser::varCaptureLocal(Token tok) {
-	for (std::vector<Local>::reverse_iterator it = compiler->locals.rbegin(); it != compiler->locals.rend(); it++) {
-		if (tok.equal(it->name)) {
-			if (it->depth == -1) {
-    			error("Access of variable during initialisation.");
-    		}
-			return std::distance(it, compiler->locals.rend()) - 1;
-		}
-	}
-	return -1;
 }
 
 void Parser::varDecl() {
@@ -358,14 +346,6 @@ size_t Parser::varName() {
 	consume(TOKEN_IDENTIFIER, "Expected variable name after 'var'.");
 
 	if (compiler->scope) {
-
-		for (std::vector<Local>::reverse_iterator it = compiler->locals.rbegin(); it != compiler->locals.rend(); it++) {
-			if (it->depth != -1 && it->depth < compiler->scope) break;
-			if (previous.equal(it->name)) {
-				error("Variable defined twice in this scope");
-			}
-		}
-
 		compiler->addLocal(previous);
 		return 0;
 	} else {
@@ -558,11 +538,30 @@ void Compiler::loopDown() {
 }
 
 void Compiler::addLocal(Token t) {
+	for (std::vector<Local>::reverse_iterator it = locals.rbegin(); it != locals.rend(); it++) {
+		if (it->depth != -1 && it->depth < scope) break;
+		if (parser->previous.equal(it->name)) {
+			parser->error("Variable defined twice in this scope");
+		}
+	}
+
 	if (locals.size() == JAX_CHUNK_CONST_LONG_MAX) {
 		parser->error("Too many local variables.");
 	} else {
 		locals.push_back({t, -1});
 	}
+}
+
+size_t Compiler::findLocal(Token tok) {
+	for (std::vector<Local>::reverse_iterator it = locals.rbegin(); it != locals.rend(); it++) {
+		if (tok.equal(it->name)) {
+			if (it->depth == -1) {
+    			parser->error("Access of variable during initialisation.");
+    		}
+			return std::distance(it, locals.rend()) - 1;
+		}
+	}
+	return -1;
 }
 
 void Compiler::initialised() {

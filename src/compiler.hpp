@@ -65,7 +65,6 @@ struct Parser {
 
 	void variable();
 	void varGet(Token tok);
-	size_t varCaptureLocal(Token tok);
 	void varDecl();
 	size_t varName();
 	void varDefine(size_t glob);
@@ -137,6 +136,8 @@ struct Compiler {
 	void loopDown();
 
 	void addLocal(Token t);
+	size_t findLocal(Token t);
+
 	void initialised();
 };
 
