@@ -6,7 +6,7 @@
 
 typedef enum {
 	VALUE_ERROR,
-	VALUE_NULL,
+	VALUE_NIL,
 	VALUE_INT,
 	VALUE_DOUBLE,
 	VALUE_BOOL,
@@ -14,7 +14,7 @@ typedef enum {
 } ValueType;
 
 struct Value {
-	ValueType type = VALUE_NULL;
+	ValueType type = VALUE_NIL;
 	union {
 		long long _int;
 		double _flt;
@@ -33,25 +33,33 @@ struct Value {
 	void printVal();
 
 	bool truthValue();
+	bool operator==(Value other);
+	bool operator==(const Value& other) const;
 
-	Value operator-();
-	Value operator!();
+	size_t hash() const;
 
-#define BINARY_OP_HEADERS(f, fbool)\
+	Value opMinus();
+	Value opLogicNot();
+
+#define BINARY_OP_HEADERS(f)\
 	Value f(long long other);\
 	Value f(double other);\
-	Value fbool(bool other);\
+	Value f(bool other);\
 	Value f(Object *other);\
 	Value f(Value other);
 
-	BINARY_OP_HEADERS(operator+, opPlus)
-	BINARY_OP_HEADERS(operator-, opMinus)
-	BINARY_OP_HEADERS(operator*, opTimes)
-	BINARY_OP_HEADERS(operator/, opDivide)
-	BINARY_OP_HEADERS(operator==, opEquals)
-	BINARY_OP_HEADERS(operator<, opLess)
-	BINARY_OP_HEADERS(operator>, opGreater)
+	BINARY_OP_HEADERS(opPlus)
+	BINARY_OP_HEADERS(opMinus)
+	BINARY_OP_HEADERS(opTimes)
+	BINARY_OP_HEADERS(opDivide)
+	BINARY_OP_HEADERS(opEquals)
+	BINARY_OP_HEADERS(opLess)
+	BINARY_OP_HEADERS(opGreater)
 
+};
+
+template<> struct std::hash<Value> {
+	std::size_t operator()(Value const& s) const noexcept;
 };
 
 static const Value ERROR_VALUE = Value(VALUE_ERROR);

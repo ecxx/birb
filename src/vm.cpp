@@ -174,18 +174,18 @@ InterpretResult VM::interpret() {
 				val = readConstantLong();
 				stackPush(val);
 				break;
-			case OP_NEGATE: VM_UNARY_OP(operator-); break;
-			case OP_LNOT: VM_UNARY_OP(operator!); break;
+			case OP_NEGATE: VM_UNARY_OP(opMinus); break;
+			case OP_LNOT: VM_UNARY_OP(opLogicNot); break;
 			case OP_TRUE: stackPush(Value(true)); break;
 			case OP_FALSE: stackPush(Value(false)); break;
 			case OP_NIL: stackPush(Value()); break;
-			case OP_ADD: VM_BIN_OP(operator+); break;
-			case OP_SUB: VM_BIN_OP(operator-); break;
-			case OP_MUL: VM_BIN_OP(operator*); break;
-			case OP_DIV: VM_BIN_OP(operator/); break;
-			case OP_EQUAL: VM_BIN_OP(operator==); break;
-			case OP_LESS: VM_BIN_OP(operator<); break;
-			case OP_GREATER: VM_BIN_OP(operator>); break;
+			case OP_ADD: VM_BIN_OP(opPlus); break;
+			case OP_SUB: VM_BIN_OP(opMinus); break;
+			case OP_MUL: VM_BIN_OP(opTimes); break;
+			case OP_DIV: VM_BIN_OP(opDivide); break;
+			case OP_EQUAL: VM_BIN_OP(opEquals); break;
+			case OP_LESS: VM_BIN_OP(opLess); break;
+			case OP_GREATER: VM_BIN_OP(opGreater); break;
 			case OP_PRINT: 
 				if (stackEmpty()) EXIT_WITH_ERROR("<E> Empty Stack on Print");
 				val = stackPop();

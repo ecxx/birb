@@ -40,7 +40,7 @@ void Value::printDef() {
 			printf("Int [%d]", val._int); break;
 		case VALUE_BOOL:
 			printf("Bool [%s]", val._bool ? "True" : "False"); break;
-		case VALUE_NULL:
+		case VALUE_NIL:
 			printf("nil []"); break;
 		case VALUE_OBJECT:
 			val._obj->printDef(); break;
@@ -55,7 +55,7 @@ void Value::printVal() {
 			printf("%d", val._int); break;
 		case VALUE_BOOL:
 			printf("%s", val._bool ? "True" : "False"); break;
-		case VALUE_NULL:
+		case VALUE_NIL:
 			printf("nil"); break;
 		case VALUE_OBJECT:
 			val._obj->printVal(); break;
@@ -70,30 +70,63 @@ bool Value::truthValue() {
 			return (val._int != 0);
 		case VALUE_BOOL:
 			return (val._bool);
-		case VALUE_NULL:
+		case VALUE_NIL:
 			return false;
 		default:
 			return true;
 	}
 }
 
-Value Value::operator-() {
+bool Value::operator==(Value other) {
+	if (type != other.type) return false;
 	switch (type) {
-		case VALUE_DOUBLE:
-			return Value(-val._flt);
-		case VALUE_INT:
-			return Value(-val._int);
+		case VALUE_DOUBLE: return val._flt == other.val._flt;
+		case VALUE_INT: return val._int == other.val._int;
+		case VALUE_BOOL: return val._bool == other.val._bool;
+		case VALUE_NIL: return true;
+		case VALUE_OBJECT: return val._obj == other.val._obj;
+		default: return false;
+	}
+}
+
+bool Value::operator==(const Value& other) const {
+	if (type != other.type) return false;
+	switch (type) {
+		case VALUE_DOUBLE: return val._flt == other.val._flt;
+		case VALUE_INT: return val._int == other.val._int;
+		case VALUE_BOOL: return val._bool == other.val._bool;
+		case VALUE_NIL: return true;
+		case VALUE_OBJECT: return val._obj == other.val._obj;
+		default: return false;
+	}
+}
+
+size_t Value::hash() const {
+	size_t hash = (std::hash<int>{}(type) * 0x9e3779b97f4a7c15ULL);
+	switch (type) {
+		case VALUE_INT: return hash ^ std::hash<long long>{}(val._int);
+		case VALUE_DOUBLE: return hash ^ std::hash<double>{}(val._flt == 0.0 ? 0.0 : val._flt);
+		case VALUE_BOOL: return hash ^ std::hash<bool>{}(val._bool);
+		case VALUE_OBJECT: return hash ^ std::hash<Object*>{}(val._obj);
+		default: return hash;
+	}
+}
+
+Value Value::opMinus() {
+	switch (type) {
+		case VALUE_DOUBLE: return Value(-val._flt);
+		case VALUE_INT: return Value(-val._int);
 		default:\
 			return ERROR_VALUE;\
 	}
 }
 
-Value Value::operator!() {
+Value Value::opLogicNot() {
 	switch (type) {
 		case VALUE_DOUBLE: return Value(val._flt == 0.0);
 		case VALUE_INT: return Value(val._int == 0);
 		case VALUE_BOOL: return Value(!val._bool);
-		case VALUE_NULL: return Value(true);
+		case VALUE_NIL: return Value(true);
 		default:\
 			return ERROR_VALUE;\
 	}
@@ -144,13 +177,13 @@ Value Value::fn(bool other) {\
 Value Value::fn(Object *other) {\
 	switch (type) {\
 		case VALUE_OBJECT:\
-			return Value((*val._obj) op other);\
+			return Value((*val._obj).fn(other));\
 		default:\
 			return ERROR_VALUE;\
 	}\
 }
 
-#define VALUE_BIN_OP_CON(fn, fbool, op) \
+#define VALUE_BIN_OP_CON(fn, op) \
 Value Value::fn(Value other) {\
 	switch (other.type) {\
 		case VALUE_DOUBLE:\
@@ -158,7 +191,7 @@ Value Value::fn(Value other) {\
 		case VALUE_INT:\
 			return fn(other.val._int);\
 		case VALUE_BOOL:\
-			return fbool(other.val._bool);\
+			return fn(other.val._bool);\
 		case VALUE_OBJECT:\
 			return fn(other.val._obj);\
 		default:\
@@ -166,21 +199,25 @@ Value Value::fn(Value other) {\
 	}\
 }\
 
-#define VALUE_BIN_OP(fn, fbool, op)\
+#define VALUE_BIN_OP(fn, op)\
 VALUE_BIN_OP_INT(fn, op)\
 VALUE_BIN_OP_FLT(fn, op)\
-VALUE_BIN_OP_BOOL(fbool, op)\
+VALUE_BIN_OP_BOOL(fn, op)\
 VALUE_BIN_OP_OBJECT(fn,op)\
-VALUE_BIN_OP_CON(fn, fbool, op)
+VALUE_BIN_OP_CON(fn, op)
 
-VALUE_BIN_OP(operator+, opPlus, +)
-VALUE_BIN_OP(operator-, opMinus, -)
-VALUE_BIN_OP(operator*, opTimes, *)
-VALUE_BIN_OP(operator/, opDivide, /)
-VALUE_BIN_OP(operator==, opEquals, ==)
-VALUE_BIN_OP(operator<, opLess, <)
-VALUE_BIN_OP(operator>, opGreater, >)
+VALUE_BIN_OP(opPlus, +)
+VALUE_BIN_OP(opMinus, -)
+VALUE_BIN_OP(opTimes, *)
+VALUE_BIN_OP(opDivide, /)
+VALUE_BIN_OP(opEquals, ==)
+VALUE_BIN_OP(opLess, <)
+VALUE_BIN_OP(opGreater, >)
 
 #undef VALUE_BIN_OP_INT
 #undef VALUE_BIN_OP_FLT
 #undef VALUE_BIN_OP
+
+size_t std::hash<Value>::operator()(const Value& v) const noexcept {
+	return v.hash();
+}

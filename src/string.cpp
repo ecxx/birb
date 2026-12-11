@@ -35,7 +35,7 @@ void StringObject::printVal() {
 	printf("%s", str->c_str());
 }
 
-Object* StringObject::operator+(Object* other) {
+Object* StringObject::opPlus(Object* other) {
 	if (other->type != OBJ_STRING) 
 		return new Object(OBJ_ERROR);
 	
@@ -44,17 +44,17 @@ Object* StringObject::operator+(Object* other) {
 	return StringObject::intern(result.begin(), result.end());
 }
 
-bool StringObject::operator<(Object* other) {
+bool StringObject::opGreater(Object* other) {
 	if (other->type != OBJ_STRING) 
-		return Object::operator<(other);
+		return Object::opGreater(other);
 
 	StringObject* s = (StringObject*) other;
 	return (str->compare(*(s->str)) < 0);
 }
 
-bool StringObject::operator>(Object* other) {
+bool StringObject::opLess(Object* other) {
 	if (other->type != OBJ_STRING) 
-		return Object::operator>(other);
+		return Object::opLess(other);
 
 	StringObject* s = (StringObject*) other;
 	return (str->compare(*(s->str)) > 0);

@@ -22,13 +22,13 @@ struct Object {
 	virtual void printDef();
 	virtual void printVal();
 
-	virtual Object* operator+(Object* other);
-	virtual Object* operator-(Object* other);
-	virtual Object* operator*(Object* other);
-	virtual Object* operator/(Object* other);
-	virtual bool operator==(Object* other);
-	virtual bool operator>(Object* other);
-	virtual bool operator<(Object* other);
+	virtual Object* opPlus(Object* other);
+	virtual Object* opMinus(Object* other);
+	virtual Object* opTimes(Object* other);
+	virtual Object* opDivide(Object* other);
+	virtual bool opEquals(Object* other);
+	virtual bool opGreater(Object* other);
+	virtual bool opLess(Object* other);
 
 };
 

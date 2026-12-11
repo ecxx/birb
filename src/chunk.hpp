@@ -59,9 +59,12 @@ struct Chunk {
 	std::vector<InstCode> *code;
 	std::vector<Value> *values;
 	std::vector<std::pair<size_t, size_t> > *lines;
+	std::unordered_map<Value, size_t> *value_table;
 
 	Chunk();
 	~Chunk();
+
+	void endCompile();
 
 	size_t writeCode(InstCode instcode, size_t line);
 

@@ -4,6 +4,7 @@ Chunk::Chunk() {
 	code = new std::vector<InstCode>();
 	lines = new std::vector<std::pair<size_t, size_t> >();
 	values = new std::vector<Value>();
+	value_table = new std::unordered_map<Value, size_t>();
 }
 
 Chunk::~Chunk() {
@@ -21,8 +22,11 @@ size_t Chunk::writeCode(InstCode instcode, size_t line) {
 }
 
 size_t Chunk::addConstant(Value value) {
-	values->push_back(value);
-	return values->size()-1;
+	if (value_table->find(value) == value_table->end()) {
+		values->push_back(value);
+		(*value_table)[value] = values->size()-1;
+	}
+	return (*value_table)[value];
 }
 
 int Chunk::writeConstant(size_t constant, size_t line) {

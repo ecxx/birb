@@ -30,10 +30,10 @@ void Object::printVal() {
 	printDef();
 }
 
-Object* Object::operator+(Object* other) { return new Object(OBJ_ERROR); };
-Object* Object::operator-(Object* other) { return new Object(OBJ_ERROR); };
-Object* Object::operator*(Object* other) { return new Object(OBJ_ERROR); };
-Object* Object::operator/(Object* other) { return new Object(OBJ_ERROR); };
-bool Object::operator==(Object* other) { return this == other; };
-bool Object::operator<(Object* other) { return this < other; };
-bool Object::operator>(Object* other) { return this > other; };
+Object* Object::opPlus(Object* other) { return new Object(OBJ_ERROR); };
+Object* Object::opMinus(Object* other) { return new Object(OBJ_ERROR); };
+Object* Object::opTimes(Object* other) { return new Object(OBJ_ERROR); };
+Object* Object::opDivide(Object* other) { return new Object(OBJ_ERROR); };
+bool Object::opEquals(Object* other) { return this == other; };
+bool Object::opLess(Object* other) { return this < other; };
+bool Object::opGreater(Object* other) { return this > other; };
