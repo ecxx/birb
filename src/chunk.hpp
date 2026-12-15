@@ -53,6 +53,8 @@ typedef enum {
 	OP_J_TRUE,
 	OP_J_FALSE,
 	OP_J_NEG,
+
+	OP_CALL,
 } OpCode;
 
 struct Chunk {

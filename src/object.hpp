@@ -6,6 +6,7 @@
 typedef enum {
 	OBJ_ERROR,
 	OBJ_STRING,
+	OBJ_FUNCTION,
 } ObjectType;
 
 struct Object {

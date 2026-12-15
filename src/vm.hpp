@@ -4,6 +4,10 @@
 #include "chunk.hpp"
 #include "compiler.hpp"
 #include "object.hpp"
+#include "function.hpp"
+
+#define JAX_VM_FRAME_INI 1024
+#define JAX_VM_FRAME_MAX 2048
 
 typedef enum {
 	INTERPRET_OK,
@@ -11,13 +15,25 @@ typedef enum {
 	INTERPRET_RUNTIME_ERROR
 } InterpretResult;
 
+struct Frame {
+
+	FunctionObject* function;
+	std::vector<InstCode>::iterator ip;
+	size_t slots;
+
+};
+
 struct VM {
 
-	Chunk* chunk;
+	std::vector<Frame> frames;
+
 	Parser* parser;
 	std::unordered_map<StringObject*, Value>* globals;
-	std::vector<InstCode>::iterator ip;
 
+	/*
+	Chunk* chunk;
+	std::vector<InstCode>::iterator ip;*/
+	
 	std::vector<Value>* stack;
 	std::set<Object*>* objects;
 
@@ -29,9 +45,11 @@ struct VM {
 	size_t readLong();
 	Value readConstantLong();
 
+	void ipInc(size_t count);
+	void ipDec(size_t count);
+
 	InterpretResult interpret(std::string source);
 
-	void loadChunk(Chunk* newchunk);
 	InterpretResult interpret();
 
 	void stackPush(Value v);
@@ -46,6 +64,9 @@ struct VM {
 	void setLocal(size_t loc);
 
 	void addObject(Object* o);
+
+	InterpretResult call(FunctionObject* f, int argc);
+	InterpretResult callVal(Value v, int argc);
 
 	void runtimeError(const char* format, ...);
 

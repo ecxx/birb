@@ -4,7 +4,7 @@
 
 #define P &Parser
 ParseRule rules[] = {
-	[TOKEN_LT_PEREN] 		= {P::group,	nullptr,	PREC_NONE},
+	[TOKEN_LT_PEREN] 		= {P::group,	P::call,	PREC_MEMBER},
 	[TOKEN_RT_PEREN] 		= {nullptr, 	nullptr,	PREC_NONE},
 	[TOKEN_LT_BRACE] 		= {nullptr, 	nullptr,	PREC_NONE},
 	[TOKEN_RT_BRACE] 		= {nullptr, 	nullptr,	PREC_NONE},
@@ -60,32 +60,34 @@ ParseRule rules[] = {
 #undef P
 
 Parser::Parser() {
-	compiler = new Compiler(this);
 }
 
 Parser::~Parser() {
-	delete compiler;
 }
 
-int Parser::compile(std::string source, Chunk* chk) {
-	scanner = new Scanner(source);
+FunctionObject* Parser::compile(std::string source) {
+	Compiler c(this, FNTYPE_SCRIPT);
+	compiler = &c;
+	compilers.push_back(compiler);
+	Scanner s(source);
+	scanner = &s;
 	flagError = 0;
 	panicMode = false;
-	chunk = chk;
 
 	advance();
-	
-	while (!match(TOKEN_EOF)) {
-    	decl();
-	}
+	while (!match(TOKEN_EOF)) decl();
 
-	endCompile();
-	delete scanner;
-	return flagError;
+	FunctionObject* fn = endCompile();
+	compilers.pop_back();
+	compiler = nullptr;
+	scanner = nullptr;
+	return flagError ? nullptr : fn;
 }
 
-void Parser::endCompile() {
+FunctionObject* Parser::endCompile() {
+	writeByte(OP_NIL);
 	writeByte(OP_RETURN);
+	return compiler->endCompile();
 }
 
 void Parser::parsePrecedence(Precedence prec) {
@@ -137,6 +139,10 @@ void Parser::stmt() {
 			return breakStmt();
 		case TOKEN_CONTINUE: advance();
 			return contStmt();
+		case TOKEN_FN: advance();
+			return fnDecl();
+		case TOKEN_RETURN: advance();
+			return returnStmt();
 		default:
 			expr();
 			consume(TOKEN_SEMICOLON, "Expect ';' after expression.");
@@ -329,22 +335,18 @@ void Parser::varGet(Token tok) {
 }
 
 void Parser::varDecl() {
-	size_t glob = varName();
-
+	size_t glob = varName("Expected variable name after 'var'.");
 	if (match(TOKEN_EQUAL)) {
 		expr();
 	} else {
 		writeByte(OP_NIL);
 	}
-
 	consume(TOKEN_SEMICOLON, "Expect ';' after variable declaration.");
-
 	varDefine(glob);
 }
 
-size_t Parser::varName() {
-	consume(TOKEN_IDENTIFIER, "Expected variable name after 'var'.");
-
+size_t Parser::varName(const char* message) {
+	consume(TOKEN_IDENTIFIER, message);
 	if (compiler->scope) {
 		compiler->addLocal(previous);
 		return 0;
@@ -356,6 +358,71 @@ size_t Parser::varName() {
 void Parser::varDefine(size_t glob) {
 	if (compiler->scope) return compiler->initialised();
 	writeGlobalDefine(glob);
+}
+
+void Parser::fnDecl() {
+	size_t glob = varName("Expect function name.");
+	compiler->initialised();
+	function();
+	varDefine(glob);
+}
+
+void Parser::function() {
+	Compiler c(this, FNTYPE_FN);
+	compilers.push_back(&c);
+	compiler = &c;
+	compiler->scopeUp();
+
+	consume(TOKEN_LT_PEREN, "Expect '(' after function name.");
+	if (!check(TOKEN_RT_PEREN)) {
+		do {
+			compiler->function->arity++;
+			if (compiler->function->arity > 255) {
+				errorCurrent("Can't have more than 255 parameters.");
+			}
+			size_t constant = varName("Expect parameter name.");
+			varDefine(constant);
+		} while (match(TOKEN_COMMA));
+	}
+	consume(TOKEN_RT_PEREN, "Expect ')' after parameters.");
+	consume(TOKEN_LT_BRACE, "Expect '{' before function body.");
+	block();
+
+	FunctionObject* fn = endCompile();
+	compilers.pop_back();
+	compiler = compilers.back();
+	writeConstant(Value(fn));
+	
+}
+
+void Parser::call() {
+	uint8_t argc = args();
+	writeByte(OP_CALL, argc);
+}
+
+size_t Parser::args() {
+	uint8_t argc = 0;
+	if (!check(TOKEN_RT_PEREN)) {
+		do {
+			expr();
+			argc++;
+		} while (match(TOKEN_COMMA));
+	}
+	consume(TOKEN_RT_PEREN, "Expected ')' after arguments.");
+	return argc;
+}
+
+void Parser::returnStmt() {
+	if (compiler->function->type == FNTYPE_SCRIPT) 
+		error("Return statement invalid in main script.");
+	
+	if (match(TOKEN_SEMICOLON)) {
+		writeByte(OP_NIL, OP_RETURN);
+	} else {
+		expr();
+		consume(TOKEN_SEMICOLON, "Expected ';' after return value");
+		writeByte(OP_RETURN);
+	}
 }
 
 size_t Parser::identifierConstant() {
@@ -421,7 +488,7 @@ void Parser::consume(TokenType type, const char* message) {
 }
 
 Chunk* Parser::currentChunk() {
-	return chunk;
+	return compiler->function->chunk;
 }
 
 void Parser::writeByte(InstCode byte) {
@@ -511,8 +578,25 @@ void Parser::error(Token *tok, const char* message) {
 
 
 // compiler stuff
-Compiler::Compiler(Parser* p) {
+Compiler::Compiler(Parser* p, FunctionType t) {
 	parser = p;
+	function = new FunctionObject(t);
+
+	locals.push_back({
+		{std::string::iterator(), TOKEN_IDENTIFIER, 0, 0}, 
+		0
+	});
+
+	if (t == FNTYPE_FN) {
+		function->name = StringObject::intern(parser->previous.start, parser->previous.start + parser->previous.length);
+	}
+}
+
+Compiler::~Compiler() {
+}
+
+FunctionObject* Compiler::endCompile() {
+	return function;
 }
 
 void Compiler::scopeUp() {
@@ -565,5 +649,6 @@ size_t Compiler::findLocal(Token tok) {
 }
 
 void Compiler::initialised() {
+	if (scope == 0) return;
 	locals[locals.size()-1].depth = scope;
 }

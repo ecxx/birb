@@ -4,6 +4,7 @@
 
 // allocator and deallocator
 VM::VM() {
+	frames.reserve(JAX_VM_FRAME_INI);
 	stack = new std::vector<Value>();
 	objects = new std::set<Object*>();
 	globals = new std::unordered_map<StringObject*, Value>();
@@ -24,14 +25,16 @@ VM::~VM() {
 
 // helper functions
 InstCode VM::nextByte() {
-	if (ip==chunk->code->end()) {
+	Frame *f = &frames.back();
+	if (f->ip==f->function->chunk->code->end()) {
 		return OP_EOCHUNK;
 	}
-	return (*ip++);
+	return (*(f->ip++));
 }
 
 Value VM::readConstant() {
-	return chunk->values->at(nextByte());
+	Frame *f = &frames.back();
+	return f->function->chunk->values->at(nextByte());
 }
 
 size_t VM::readLong() {
@@ -43,7 +46,18 @@ size_t VM::readLong() {
 }
 
 Value VM::readConstantLong() {
-	return chunk->values->at(readLong());
+	Frame *f = &frames.back();
+	return f->function->chunk->values->at(readLong());
+}
+
+void VM::ipInc(size_t count) {
+	Frame *f = &frames.back();
+	f->ip += count;
+}
+
+void VM::ipDec(size_t count) {
+	Frame *f = &frames.back();
+	f->ip -= count;
 }
 
 void VM::stackPush(Value v) {
@@ -62,24 +76,6 @@ Value VM::stackTop() {
 
 bool VM::stackEmpty() {
 	return stack->empty();
-}
-
-void VM::addObject(Object* o) {
-	o->retag(objects);
-}
-
-// interpreter
-void VM::loadChunk(Chunk* newchunk) {
-	chunk = newchunk;
-	ip = chunk->code->begin();
-
-#ifdef DEBUG_TRACE_COMPILE
-	printf("-- Chunk Code --\n");
-	debugChunkCode(chunk);
-	printf("\n-- Chunk Values --\n");
-	debugChunkValues(chunk);
-	printf("\n\n");
-#endif
 }
 
 void VM::defineGlobal(Value glob) {
@@ -120,12 +116,36 @@ InterpretResult VM::setGlobal(Value glob) {
 };
 
 void VM::readLocal(size_t loc) {
-	stackPush(stack->at(loc));
+	Frame *f = &frames.back();
+	stackPush(stack->at(f->slots + loc));
 };
 
 void VM::setLocal(size_t loc) {
-	(*stack)[loc] = stackTop();
+	Frame *f = &frames.back();
+	(*stack)[f->slots + loc] = stackTop();
 };
+
+InterpretResult VM::call(FunctionObject* fn, int argc) {
+	if (fn->arity != argc) {
+		runtimeError("Function <%s> expected %d arguments but got %d.", 
+			fn->name->str->c_str(), fn->arity, argc);
+		return INTERPRET_RUNTIME_ERROR;
+	}
+	if (frames.size() == JAX_VM_FRAME_MAX) {
+		runtimeError("Stack Overflow.");
+		return INTERPRET_RUNTIME_ERROR;
+	}
+	frames.push_back({fn, fn->chunk->code->begin(), stack->size()-argc-1});
+	return INTERPRET_OK;
+}
+
+InterpretResult VM::callVal(Value v, int argc) {
+	if (v.type == VALUE_OBJECT && v.val._obj->type == OBJ_FUNCTION) {
+		return call((FunctionObject*)v.val._obj, argc);
+	}
+	runtimeError("Attempted a call on a non-callable value.");
+	return INTERPRET_RUNTIME_ERROR;
+}
 
 InterpretResult VM::interpret() {
 
@@ -151,8 +171,10 @@ InterpretResult VM::interpret() {
 	} while (false);
 
 	for (;;) {
+
 #ifdef DEBUG_TRACE_EXECUTION
-		debugInst(chunk, (size_t)(ip - chunk->code->begin()));
+		Frame *f = &frames.back();
+		debugInst(f->function->chunk, (size_t)(f->ip - f->function->chunk->code->begin()));
 		printf("ST -> ");
 		for (Value v : *stack) {
 			v.printDef();
@@ -160,7 +182,6 @@ InterpretResult VM::interpret() {
 		}
 		printf("\n");
 #endif
-
 		InstCode instruction = nextByte();
 		Value val;
 		size_t jump;
@@ -229,22 +250,37 @@ InterpretResult VM::interpret() {
 				break;
 			case OP_JMP:
 				jump = readLong();
-				ip += jump;
+				ipInc(jump);
 				break;
 			case OP_J_TRUE:
 				jump = readLong();
-				if (stackTop().truthValue()) ip += jump;
+				if (stackTop().truthValue()) ipInc(jump);
 				break;
 			case OP_J_FALSE:
 				jump = readLong();
-				if (!(stackTop().truthValue())) ip += jump;
+				if (!(stackTop().truthValue())) ipInc(jump);
 				break;
 			case OP_J_NEG:
 				jump = readLong();
-				ip -= jump;
+				ipDec(jump);
+				break;
+			case OP_CALL:
+				jump = nextByte();
+				val = stack->at(stack->size() - 1 - jump);
+				res = callVal(val, jump);
+				if (res != INTERPRET_OK) return res;
 				break;
 			case OP_RETURN:
-				return INTERPRET_OK;
+				val = stackPop();
+				if (frames.size() == 1) {
+					stackPop();
+					frames.pop_back();
+					return INTERPRET_OK;
+				}
+				while (stack->size() > frames.back().slots) stackPop();
+				stackPush(val);
+				frames.pop_back();
+				break;
 		}
 	}
 	
@@ -256,29 +292,56 @@ InterpretResult VM::interpret() {
 
 InterpretResult VM::interpret(std::string source) {
 
-	InterpretResult status = INTERPRET_OK;
-	Chunk *chunk = new Chunk();
-	int result = parser->compile(source, chunk);
-	
-	if (result == 0) {
-		loadChunk(chunk);
-		status = interpret();
-	} else {
-		status = INTERPRET_COMPILE_ERROR;
-	}
+	FunctionObject* result = parser->compile(source);
 
-	delete chunk;
-	return status;
+	if (result == nullptr) return INTERPRET_COMPILE_ERROR;
+
+	frames.push_back({
+		result,
+		result->chunk->code->begin(),
+		stack->size()
+	});
+	stackPush(Value((Object*)result));
+
+#ifdef DEBUG_TRACE_COMPILE
+	printf("-- Chunk Code --\n");
+	debugChunkCode(result->chunk);
+	printf("\n-- Chunk Values --\n");
+	debugChunkValues(result->chunk);
+	printf("\n\n");
+#endif
+
+	return interpret();
+}
+
+void VM::addObject(Object* o) {
+	o->retag(objects);
 }
 
 void VM::runtimeError(const char* format, ...) {
+
+	fprintf(stderr, "Runtime error occurred at:\n");
+
+	for (Frame fi : frames) {
+		FunctionObject* func = fi.function;
+		size_t instruction = fi.ip - fi.function->chunk->code->begin() - 1;
+		size_t line = fi.function->chunk->getLineNo(instruction);
+
+		fprintf(stderr, "[Line %d] in ", line);
+		if (func->type == FNTYPE_SCRIPT) {
+			fprintf(stderr, "script\n");
+		} else if (func->name == nullptr) {
+			fprintf(stderr, "anonymous function\n");
+		} else {
+			fprintf(stderr, "fn <%s>\n", func->name->str->c_str());
+		}
+
+	}
+
 	va_list args;
 	va_start(args, format);
 	vfprintf(stderr, format, args);
 	va_end(args);
 	fputs("\n", stderr);
 
-	size_t instruction = ip - chunk->code->begin() - 1;
-	size_t line = chunk->getLineNo(instruction);
-	fprintf(stderr, "[Line %d] in script\n", line);
 }

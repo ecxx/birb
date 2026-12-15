@@ -6,6 +6,7 @@
 #include "token.hpp"
 #include "scanner.hpp"
 #include "string.hpp"
+#include "function.hpp"
 
 typedef enum {
 	PREC_NONE,
@@ -30,9 +31,9 @@ struct Parser {
 	Token current;
 	Token previous;
 
+	std::vector<Compiler*> compilers;
 	Compiler* compiler;
 	Scanner* scanner;
-	Chunk* chunk;
 
 	int flagError = 0;
 	bool panicMode = false;
@@ -41,8 +42,8 @@ struct Parser {
 	Parser();
 	~Parser();
 
-	int compile(std::string source, Chunk* chunk);
-	void endCompile();
+	FunctionObject* compile(std::string source);
+	FunctionObject* endCompile();
 
 	void parsePrecedence(Precedence prec);
 
@@ -66,8 +67,15 @@ struct Parser {
 	void variable();
 	void varGet(Token tok);
 	void varDecl();
-	size_t varName();
+	size_t varName(const char* message);
 	void varDefine(size_t glob);
+
+	void fnDecl();
+	void function();
+
+	void call();
+	size_t args();
+	void returnStmt();
 
 	size_t identifierConstant();
 	size_t identifierConstant(Token* tok);
@@ -127,7 +135,12 @@ struct Compiler {
 	size_t activeLoopStart;
 	size_t activeLoopExit;
 
-	Compiler(Parser* p);
+	FunctionObject* function = nullptr;
+
+	Compiler(Parser* p, FunctionType t);
+	~Compiler();
+
+	FunctionObject* endCompile();
 
 	void scopeUp();
 	void scopeDown();

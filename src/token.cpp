@@ -1,9 +1,5 @@
 #include "token.hpp"
 
-static const std::string TOKEN_ERR_UNRECOGNISED_M = "Unrecognised Token";
-static const std::string TOKEN_ERR_UNT_STRING_M = "Unterminated String";
-static const std::string TOKEN_ERR_UNT_CHAR_M = "Unterminated Character";
-
 bool Token::isError() {
 	return type >= TOKEN_ERROR;
 }

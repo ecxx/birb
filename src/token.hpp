@@ -43,6 +43,7 @@ typedef enum {
 } TokenType;
 
 struct Token {
+
 	std::string::iterator start;
 	TokenType type;
 	size_t length;
