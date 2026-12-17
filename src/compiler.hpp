@@ -129,6 +129,7 @@ struct Local {
 
 struct Compiler {
 	std::vector<Local> locals = std::vector<Local>();
+	std::unordered_map<Value, size_t> value_table;
 	int scope = 0;
 	Parser* parser;
 
@@ -153,6 +154,8 @@ struct Compiler {
 
 	void addLocal(Token t);
 	size_t findLocal(Token t);
+	
+	size_t addConstant(Value value);
 
 	void initialised();
 };

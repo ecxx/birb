@@ -449,7 +449,7 @@ size_t Parser::identifierConstant() {
 
 size_t Parser::identifierConstant(Token* tok) {
 	Object* obj = StringObject::intern(tok->start, tok->start + tok->length);
-	return currentChunk()->addConstant(Value(obj));
+	return compiler->addConstant(Value(obj));
 }
 
 void Parser::literal() {
@@ -524,7 +524,7 @@ void Parser::writeConstant(size_t cid) {
 }
 
 void Parser::writeConstant(Value v) {
-	writeConstant(currentChunk()->addConstant(v));
+	writeConstant(compiler->addConstant(v));
 }
 
 void Parser::writeGlobalDefine(size_t cid) {
@@ -664,6 +664,14 @@ size_t Compiler::findLocal(Token tok) {
 		}
 	}
 	return -1;
+}
+
+size_t Compiler::addConstant(Value value) {
+	if (value_table.find(value) == value_table.end()) {
+		size_t val = function->chunk->addConstant(value);
+		value_table[value] = val;
+	}
+	return value_table[value];
 }
 
 void Compiler::initialised() {
