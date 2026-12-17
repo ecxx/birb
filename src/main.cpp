@@ -2,7 +2,7 @@
 #include "vm.hpp"
 #include "debug.hpp"
 
-VM *vm;
+BirbVM *vm;
 
 void repl() {
 
@@ -40,7 +40,7 @@ void runFile(const char* path) {
 
 int main(int argc, const char* argv[]) {
 
-	vm = new VM();
+	vm = new BirbVM();
 
 	if (argc == 1) {
 		repl();

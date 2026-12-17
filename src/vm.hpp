@@ -4,6 +4,7 @@
 #include "chunk.hpp"
 #include "compiler.hpp"
 #include "object.hpp"
+#include "native.hpp"
 #include "function.hpp"
 
 #define BIRB_VM_FRAME_INI 1024
@@ -23,7 +24,7 @@ struct Frame {
 
 };
 
-struct VM {
+struct BirbVM {
 
 	std::vector<Frame> frames;
 
@@ -37,8 +38,8 @@ struct VM {
 	std::vector<Value>* stack;
 	std::set<Object*>* objects;
 
-	VM();
-	~VM();
+	BirbVM();
+	~BirbVM();
 
 	InstCode nextByte();
 	Value readConstant();
@@ -63,13 +64,16 @@ struct VM {
 	void readLocal(size_t loc);
 	void setLocal(size_t loc);
 
-	void addObject(Object* o);
-
 	InterpretResult call(FunctionObject* f, int argc);
+	InterpretResult callNative(NativeObject* n, int argc);
 	InterpretResult callVal(Value v, int argc);
 
 	InterpretResult tail(FunctionObject* f, int argc);
 	InterpretResult tailVal(Value v, int argc);
+
+	void registerNative(NativeObject* object);
+
+	void addObject(Object* o);
 
 	void runtimeError(const char* format, ...);
 

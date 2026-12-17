@@ -3,15 +3,17 @@
 #include "compiler.hpp"
 
 // allocator and deallocator
-VM::VM() {
+BirbVM::BirbVM() {
 	frames.reserve(BIRB_VM_FRAME_INI);
 	stack = new std::vector<Value>();
 	objects = new std::set<Object*>();
 	globals = new std::unordered_map<StringObject*, Value>();
 	parser = new Parser();
+
+	populateDefaultNatives(this);
 }
 
-VM::~VM() {
+BirbVM::~BirbVM() {
 	delete stack;
 	delete parser;
 	delete globals;
@@ -24,7 +26,7 @@ VM::~VM() {
 }
 
 // helper functions
-InstCode VM::nextByte() {
+InstCode BirbVM::nextByte() {
 	Frame *f = &frames.back();
 	if (f->ip==f->function->chunk->code->end()) {
 		return OP_EOCHUNK;
@@ -32,12 +34,12 @@ InstCode VM::nextByte() {
 	return (*(f->ip++));
 }
 
-Value VM::readConstant() {
+Value BirbVM::readConstant() {
 	Frame *f = &frames.back();
 	return f->function->chunk->values->at(nextByte());
 }
 
-size_t VM::readLong() {
+size_t BirbVM::readLong() {
 	size_t constant = 0;
 	for (int i = 0; i < BIRB_CHUNK_CONST_LONG_SZ; i++) {
 		constant ^= (((size_t)nextByte()) << (i * BIRB_CHUNK_INST_SIZE));
@@ -45,40 +47,40 @@ size_t VM::readLong() {
 	return constant;
 }
 
-Value VM::readConstantLong() {
+Value BirbVM::readConstantLong() {
 	Frame *f = &frames.back();
 	return f->function->chunk->values->at(readLong());
 }
 
-void VM::ipInc(size_t count) {
+void BirbVM::ipInc(size_t count) {
 	Frame *f = &frames.back();
 	f->ip += count;
 }
 
-void VM::ipDec(size_t count) {
+void BirbVM::ipDec(size_t count) {
 	Frame *f = &frames.back();
 	f->ip -= count;
 }
 
-void VM::stackPush(Value v) {
+void BirbVM::stackPush(Value v) {
 	stack->push_back(v);
 }
 
-Value VM::stackPop() {
+Value BirbVM::stackPop() {
 	Value v = stack->back();
 	stack->pop_back();
 	return v;
 }
 
-Value VM::stackTop() {
+Value BirbVM::stackTop() {
 	return stack->back();
 }
 
-bool VM::stackEmpty() {
+bool BirbVM::stackEmpty() {
 	return stack->empty();
 }
 
-void VM::defineGlobal(Value glob) {
+void BirbVM::defineGlobal(Value glob) {
 	Object* o = glob.val._obj;
 	StringObject* global = (StringObject*) o;
 
@@ -87,7 +89,7 @@ void VM::defineGlobal(Value glob) {
 	stackPop();
 };
 
-InterpretResult VM::readGlobal(Value glob) {
+InterpretResult BirbVM::readGlobal(Value glob) {
 	Object* o = glob.val._obj;
 	StringObject* global = (StringObject*) o;
 
@@ -100,7 +102,7 @@ InterpretResult VM::readGlobal(Value glob) {
 	return INTERPRET_OK;
 };
 
-InterpretResult VM::setGlobal(Value glob) {
+InterpretResult BirbVM::setGlobal(Value glob) {
 	Object* o = glob.val._obj;
 	StringObject* global = (StringObject*) o;
 
@@ -115,17 +117,17 @@ InterpretResult VM::setGlobal(Value glob) {
 	return INTERPRET_OK;
 };
 
-void VM::readLocal(size_t loc) {
+void BirbVM::readLocal(size_t loc) {
 	Frame *f = &frames.back();
 	stackPush(stack->at(f->slots + loc));
 };
 
-void VM::setLocal(size_t loc) {
+void BirbVM::setLocal(size_t loc) {
 	Frame *f = &frames.back();
 	(*stack)[f->slots + loc] = stackTop();
 };
 
-InterpretResult VM::call(FunctionObject* fn, int argc) {
+InterpretResult BirbVM::call(FunctionObject* fn, int argc) {
 	if (fn->arity != argc) {
 		if (fn->name != nullptr) {
 			runtimeError("Function <%s> expected %d arguments but got %d.", 
@@ -144,15 +146,39 @@ InterpretResult VM::call(FunctionObject* fn, int argc) {
 	return INTERPRET_OK;
 }
 
-InterpretResult VM::callVal(Value v, int argc) {
-	if (v.type == VALUE_OBJECT && v.val._obj->type == OBJ_FUNCTION) {
-		return call((FunctionObject*)v.val._obj, argc);
+InterpretResult BirbVM::callNative(NativeObject* fn, int argc) {
+	if (fn->arity != -1 && fn->arity != argc) {
+		if (!fn->name.empty()) {
+			runtimeError("Function <%s> expected %d arguments but got %d.", 
+				fn->name.c_str(), fn->arity, argc);
+		} else {
+			runtimeError("Function expected %d arguments but got %d.", 
+				fn->arity, argc);
+		}
 	}
+	size_t callee = stack->size() - argc - 1;
+	if (!fn->function(this, argc, fn->userdata)) return INTERPRET_RUNTIME_ERROR;
+	Value result = stackPop();
+	stack->resize(callee);
+	stackPush(result);
+	return INTERPRET_OK;
+}
+
+InterpretResult BirbVM::callVal(Value v, int argc) {
+	if (v.type != VALUE_OBJECT) goto vm_callval_exit_error;
+	switch (v.val._obj->type) {
+		case OBJ_FUNCTION:
+			return call((FunctionObject*)v.val._obj, argc);
+		case OBJ_NATIVE: {}
+			return callNative((NativeObject*)v.val._obj, argc);
+		default: break;
+	}
+vm_callval_exit_error:
 	runtimeError("Attempted a call on a non-callable value.");
 	return INTERPRET_RUNTIME_ERROR;
 }
 
-InterpretResult VM::tail(FunctionObject* fn, int argc) {
+InterpretResult BirbVM::tail(FunctionObject* fn, int argc) {
 	if (fn->arity != argc) {
 		if (fn->name != nullptr) {
 			runtimeError("Function <%s> expected %d arguments but got %d.", 
@@ -179,15 +205,21 @@ InterpretResult VM::tail(FunctionObject* fn, int argc) {
 	return INTERPRET_OK;
 }
 
-InterpretResult VM::tailVal(Value v, int argc) {
-	if (v.type == VALUE_OBJECT && v.val._obj->type == OBJ_FUNCTION) {
-		return tail((FunctionObject*)v.val._obj, argc);
+InterpretResult BirbVM::tailVal(Value v, int argc) {
+if (v.type != VALUE_OBJECT) goto vm_callval_exit_error;
+	switch (v.val._obj->type) {
+		case OBJ_FUNCTION:
+			return tail((FunctionObject*)v.val._obj, argc);
+		case OBJ_NATIVE: {}
+			return callNative((NativeObject*)v.val._obj, argc);
+		default: break;
 	}
+vm_callval_exit_error:
 	runtimeError("Attempted a call on a non-callable value.");
 	return INTERPRET_RUNTIME_ERROR;
 }
 
-InterpretResult VM::interpret() {
+InterpretResult BirbVM::interpret() {
 
 #define EXIT_WITH_ERROR(e) \
 	do {\
@@ -336,7 +368,7 @@ InterpretResult VM::interpret() {
 #undef EXIT_WITH_ERROR
 }
 
-InterpretResult VM::interpret(std::string source) {
+InterpretResult BirbVM::interpret(std::string source) {
 
 	FunctionObject* result = parser->compile(source);
 
@@ -360,11 +392,16 @@ InterpretResult VM::interpret(std::string source) {
 	return interpret();
 }
 
-void VM::addObject(Object* o) {
+void BirbVM::registerNative(NativeObject* object) {
+	stackPush(object);
+	defineGlobal(StringObject::intern(object->name.begin(), object->name.end()));
+}
+
+void BirbVM::addObject(Object* o) {
 	o->retag(objects);
 }
 
-void VM::runtimeError(const char* format, ...) {
+void BirbVM::runtimeError(const char* format, ...) {
 
 	fprintf(stderr, "Runtime error occurred at:\n");
 

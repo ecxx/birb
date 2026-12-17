@@ -13,7 +13,7 @@ typedef enum {
 struct FunctionObject : public Object {
 
 	FunctionType type;
-	size_t arity = 0;
+	int arity = 0;
 	StringObject* name = nullptr;
 	Chunk* chunk;
 
