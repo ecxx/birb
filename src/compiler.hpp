@@ -32,6 +32,7 @@ struct Parser {
 	Token previous;
 
 	std::vector<Compiler*> compilers;
+	std::unordered_set<StringObject*> known_constants;
 	Compiler* compiler;
 	Scanner* scanner;
 
@@ -67,7 +68,8 @@ struct Parser {
 	void variable();
 	void varGet(Token tok);
 	void varDecl();
-	size_t varName(const char* message);
+	void constDecl();
+	size_t varName(const char* message, bool constant);
 	void varDefine(size_t glob);
 
 	void fnDecl();
@@ -125,6 +127,7 @@ typedef struct {
 struct Local {
 	Token name;
 	int depth;
+	bool constant;
 };
 
 struct Compiler {
@@ -152,8 +155,9 @@ struct Compiler {
 	void loopUp();
 	void loopDown();
 
-	void addLocal(Token t);
+	void addLocal(Token t, bool constant);
 	size_t findLocal(Token t);
+	bool isConstant(size_t local);
 	
 	size_t addConstant(Value value);
 

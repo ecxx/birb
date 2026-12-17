@@ -125,6 +125,8 @@ void Parser::stmt() {
 			return print();
 		case TOKEN_VAR: advance(); 
 			return varDecl();
+		case TOKEN_CONST: advance(); 
+			return constDecl();
 		case TOKEN_LT_BRACE: advance();
 			compiler->scopeUp();
 			block();
@@ -258,6 +260,8 @@ void Parser::forStmt() {
 	if (match(TOKEN_SEMICOLON)) {
 	} else if (match(TOKEN_VAR)) {
 		varDecl();
+	} else if (match(TOKEN_CONST)) {
+		constDecl();
 	} else {
 		expr();
 	}
@@ -321,6 +325,9 @@ void Parser::varGet(Token tok) {
 	
 	if (arg != -1) {
 		if (assignFlag && match(TOKEN_EQUAL)) {
+			if (compiler->isConstant(arg)) {
+				error(&tok, "Attempted assignment of constant variable.");
+			}
 			expr();
 			writeLocalSet(arg);
 		} else {
@@ -329,6 +336,10 @@ void Parser::varGet(Token tok) {
 	} else {
 		arg = identifierConstant(&tok);
 		if (assignFlag && match(TOKEN_EQUAL)) {
+			StringObject* ob = (StringObject*) currentChunk()->values->at(arg).val._obj;
+			if (known_constants.find(ob) != known_constants.end()) {
+				error(&tok, "Attempted assignment of constant variable.");
+			}
 			expr();
 			writeGlobalSet(arg);
 		} else {
@@ -338,7 +349,7 @@ void Parser::varGet(Token tok) {
 }
 
 void Parser::varDecl() {
-	size_t glob = varName("Expected variable name after 'var'.");
+	size_t glob = varName("Expected variable name after 'var'.", false);
 	if (match(TOKEN_EQUAL)) {
 		expr();
 	} else {
@@ -348,13 +359,27 @@ void Parser::varDecl() {
 	varDefine(glob);
 }
 
-size_t Parser::varName(const char* message) {
+void Parser::constDecl() {
+	size_t glob = varName("Expected variable name after 'const'.", true);
+	consume(TOKEN_EQUAL, "Expected '=' after constant name.");
+	expr();
+	consume(TOKEN_SEMICOLON, "Expect ';' after variable declaration.");
+	varDefine(glob);
+}
+
+size_t Parser::varName(const char* message, bool constant) {
 	consume(TOKEN_IDENTIFIER, message);
 	if (compiler->scope) {
-		compiler->addLocal(previous);
+		compiler->addLocal(previous, constant);
 		return 0;
 	} else {
-		return identifierConstant();
+		size_t iden = identifierConstant();
+		StringObject* ob = (StringObject*) currentChunk()->values->at(iden).val._obj;
+		if (known_constants.find(ob) != known_constants.end()) {
+			error("Redeclaration of constant variable.");
+		}
+		if (constant) known_constants.insert(ob);
+		return iden;
 	}
 }
 
@@ -364,7 +389,7 @@ void Parser::varDefine(size_t glob) {
 }
 
 void Parser::fnDecl() {
-	size_t glob = varName("Expect function name.");
+	size_t glob = varName("Expect function name.", false);
 	compiler->initialised();
 	function(FNTYPE_FN);
 	varDefine(glob);
@@ -383,7 +408,7 @@ void Parser::function(FunctionType fntype) {
 			if (compiler->function->arity > 255) {
 				errorCurrent("Can't have more than 255 parameters.");
 			}
-			size_t constant = varName("Expect parameter name.");
+			size_t constant = varName("Expect parameter name.", false);
 			varDefine(constant);
 		} while (match(TOKEN_COMMA));
 	}
@@ -639,7 +664,7 @@ void Compiler::loopDown() {
 	scopeDown();
 }
 
-void Compiler::addLocal(Token t) {
+void Compiler::addLocal(Token t, bool constant) {
 	for (std::vector<Local>::reverse_iterator it = locals.rbegin(); it != locals.rend(); it++) {
 		if (it->depth != -1 && it->depth < scope) break;
 		if (parser->previous.equal(it->name)) {
@@ -650,7 +675,7 @@ void Compiler::addLocal(Token t) {
 	if (locals.size() == BIRB_CHUNK_CONST_LONG_MAX) {
 		parser->error("Too many local variables.");
 	} else {
-		locals.push_back({t, -1});
+		locals.push_back({t, -1, constant});
 	}
 }
 
@@ -664,6 +689,10 @@ size_t Compiler::findLocal(Token tok) {
 		}
 	}
 	return -1;
+}
+
+bool Compiler::isConstant(size_t local) {
+	return locals[local].constant;
 }
 
 size_t Compiler::addConstant(Value value) {
