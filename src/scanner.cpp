@@ -176,6 +176,7 @@ if((it-start == sizeof(str)-1) && std::equal(start, it, str))\
 		case 't': 
 			scanKW("this",TOKEN_THIS);
 			scanKW("true",TOKEN_TRUE);
+			scanKW("tailout",TOKEN_TAILOUT);
 			break;
 		case 'v': scanKW("var", TOKEN_VAR); break;
 		case 'w': scanKW("while", TOKEN_WHILE); break;

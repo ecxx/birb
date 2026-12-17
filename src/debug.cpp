@@ -83,6 +83,8 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 			return debugInstJump("OP_J_NEG", chunk, offset);
 		case OP_CALL:
 			return debugInstByte("OP_CALL", chunk, offset);
+		case OP_TAIL:
+			return debugInstByte("OP_TAIL", chunk, offset);
 		default:
 			printf("Unknown Opcode %d\n", inst);
 			return offset+1;

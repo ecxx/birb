@@ -68,6 +68,9 @@ struct VM {
 	InterpretResult call(FunctionObject* f, int argc);
 	InterpretResult callVal(Value v, int argc);
 
+	InterpretResult tail(FunctionObject* f, int argc);
+	InterpretResult tailVal(Value v, int argc);
+
 	void runtimeError(const char* format, ...);
 
 };

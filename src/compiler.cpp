@@ -43,6 +43,7 @@ ParseRule rules[] = {
 	[TOKEN_CONTINUE]		= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_FN]				= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_RETURN]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_TAILOUT]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_CLASS]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_SUPER]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_THIS]			= {nullptr,		nullptr,	PREC_NONE},
@@ -143,6 +144,8 @@ void Parser::stmt() {
 			return fnDecl();
 		case TOKEN_RETURN: advance();
 			return returnStmt();
+		case TOKEN_TAILOUT: advance();
+			return tailStmt();
 		default:
 			expr();
 			consume(TOKEN_SEMICOLON, "Expect ';' after expression.");
@@ -363,12 +366,12 @@ void Parser::varDefine(size_t glob) {
 void Parser::fnDecl() {
 	size_t glob = varName("Expect function name.");
 	compiler->initialised();
-	function();
+	function(FNTYPE_FN);
 	varDefine(glob);
 }
 
-void Parser::function() {
-	Compiler c(this, FNTYPE_FN);
+void Parser::function(FunctionType fntype) {
+	Compiler c(this, fntype);
 	compilers.push_back(&c);
 	compiler = &c;
 	compiler->scopeUp();
@@ -397,6 +400,7 @@ void Parser::function() {
 
 void Parser::call() {
 	uint8_t argc = args();
+	compiler->lastCall = currentChunk()->code->size();
 	writeByte(OP_CALL, argc);
 }
 
@@ -423,6 +427,20 @@ void Parser::returnStmt() {
 		consume(TOKEN_SEMICOLON, "Expected ';' after return value");
 		writeByte(OP_RETURN);
 	}
+}
+
+void Parser::tailStmt() {
+	if (compiler->function->type == FNTYPE_SCRIPT) 
+		return error("Tail-out statement invalid in main script.");
+
+	parsePrecedence(PREC_MEMBER);
+	size_t loc = currentChunk()->code->size() - 2;
+	if (currentChunk()->code->size() < 2 || compiler->lastCall != loc) {
+		error("Invalid tail-out expression.");
+	}
+	(*currentChunk()->code)[loc] = OP_TAIL;
+	consume(TOKEN_SEMICOLON, "Expected ';' after return call");
+	writeByte(OP_RETURN);
 }
 
 size_t Parser::identifierConstant() {

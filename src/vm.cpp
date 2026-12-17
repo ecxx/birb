@@ -127,8 +127,13 @@ void VM::setLocal(size_t loc) {
 
 InterpretResult VM::call(FunctionObject* fn, int argc) {
 	if (fn->arity != argc) {
-		runtimeError("Function <%s> expected %d arguments but got %d.", 
-			fn->name->str->c_str(), fn->arity, argc);
+		if (fn->name != nullptr) {
+			runtimeError("Function <%s> expected %d arguments but got %d.", 
+				fn->name->str->c_str(), fn->arity, argc);
+		} else {
+			runtimeError("Function expected %d arguments but got %d.", 
+				fn->arity, argc);
+		}
 		return INTERPRET_RUNTIME_ERROR;
 	}
 	if (frames.size() == JAX_VM_FRAME_MAX) {
@@ -142,6 +147,41 @@ InterpretResult VM::call(FunctionObject* fn, int argc) {
 InterpretResult VM::callVal(Value v, int argc) {
 	if (v.type == VALUE_OBJECT && v.val._obj->type == OBJ_FUNCTION) {
 		return call((FunctionObject*)v.val._obj, argc);
+	}
+	runtimeError("Attempted a call on a non-callable value.");
+	return INTERPRET_RUNTIME_ERROR;
+}
+
+InterpretResult VM::tail(FunctionObject* fn, int argc) {
+	if (fn->arity != argc) {
+		if (fn->name != nullptr) {
+			runtimeError("Function <%s> expected %d arguments but got %d.", 
+				fn->name->str->c_str(), fn->arity, argc);
+		} else {
+			runtimeError("Function expected %d arguments but got %d.", 
+				fn->arity, argc);
+		}
+		return INTERPRET_RUNTIME_ERROR;
+	}
+
+	Frame *f = &frames.back();
+	size_t slot = f->slots;
+	size_t newslot = stack->size()-argc-1;
+
+	for (int i = 0; i <= argc; i++) {
+		(*stack)[slot+i] = (*stack)[newslot+i];
+	}
+	while (stack->size() > f->slots+argc+1) stack->pop_back();
+	
+	f->function = fn;
+	f->ip = fn->chunk->code->begin();
+
+	return INTERPRET_OK;
+}
+
+InterpretResult VM::tailVal(Value v, int argc) {
+	if (v.type == VALUE_OBJECT && v.val._obj->type == OBJ_FUNCTION) {
+		return tail((FunctionObject*)v.val._obj, argc);
 	}
 	runtimeError("Attempted a call on a non-callable value.");
 	return INTERPRET_RUNTIME_ERROR;
@@ -268,6 +308,12 @@ InterpretResult VM::interpret() {
 				jump = nextByte();
 				val = stack->at(stack->size() - 1 - jump);
 				res = callVal(val, jump);
+				if (res != INTERPRET_OK) return res;
+				break;
+			case OP_TAIL:
+				jump = nextByte();
+				val = stack->at(stack->size() - 1 - jump);
+				res = tailVal(val, jump);
 				if (res != INTERPRET_OK) return res;
 				break;
 			case OP_RETURN:

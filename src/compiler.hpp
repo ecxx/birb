@@ -71,11 +71,12 @@ struct Parser {
 	void varDefine(size_t glob);
 
 	void fnDecl();
-	void function();
+	void function(FunctionType fntype);
 
 	void call();
 	size_t args();
 	void returnStmt();
+	void tailStmt();
 
 	size_t identifierConstant();
 	size_t identifierConstant(Token* tok);
@@ -134,6 +135,8 @@ struct Compiler {
 	int loopScope = 0;
 	size_t activeLoopStart;
 	size_t activeLoopExit;
+
+	size_t lastCall = -1;
 
 	FunctionObject* function = nullptr;
 
