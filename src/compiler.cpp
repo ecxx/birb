@@ -553,7 +553,7 @@ size_t Parser::writeJump(OpCode inst) {
 }
 
 size_t Parser::writeJump(OpCode inst, size_t target) {
-	size_t offset = currentChunk()->code->size() - target + 1 + JAX_CHUNK_CONST_LONG_SZ;
+	size_t offset = currentChunk()->code->size() - target + 1 + BIRB_CHUNK_CONST_LONG_SZ;
 	int result = currentChunk()->writeConstantLong(offset, current.line, inst);
 	if (result != 0) error("<E> Out of instruction memory.");
 	return currentChunk()->code->size();
@@ -561,13 +561,13 @@ size_t Parser::writeJump(OpCode inst, size_t target) {
 
 void Parser::patchJump(size_t offset) {
 	size_t jump = currentChunk()->code->size() - offset;
-	if (jump >= JAX_CHUNK_CONST_LONG_MAX) {
+	if (jump >= BIRB_CHUNK_CONST_LONG_MAX) {
 		error("<E> Out of instruction memory.");
 	}
 	size_t _j = jump;
 	for (size_t i = offset-3; i < offset; i++) {
 		(*currentChunk()->code)[i] = (InstCode) _j&255;
-		_j >>= JAX_CHUNK_INST_SIZE;
+		_j >>= BIRB_CHUNK_INST_SIZE;
 	}
 }
 
@@ -647,7 +647,7 @@ void Compiler::addLocal(Token t) {
 		}
 	}
 
-	if (locals.size() == JAX_CHUNK_CONST_LONG_MAX) {
+	if (locals.size() == BIRB_CHUNK_CONST_LONG_MAX) {
 		parser->error("Too many local variables.");
 	} else {
 		locals.push_back({t, -1});

@@ -1,5 +1,5 @@
-#ifndef jax_token_h
-#define jax_token_h
+#ifndef birb_token_h
+#define birb_token_h
 
 #include "common.hpp"
 

@@ -105,8 +105,8 @@ size_t debugInstConstant(const char* name, Chunk* chunk, size_t offset) {
 		case OP_GETGLOB_LONG:
 		case OP_SETGLOB_LONG:
 		case OP_CONSTANT_LONG:
-			for (int i = 0; i < JAX_CHUNK_CONST_LONG_SZ; i++) {
-				constant ^= (((size_t)(chunk->code->at(offset+1+i))) << (i * JAX_CHUNK_INST_SIZE));
+			for (int i = 0; i < BIRB_CHUNK_CONST_LONG_SZ; i++) {
+				constant ^= (((size_t)(chunk->code->at(offset+1+i))) << (i * BIRB_CHUNK_INST_SIZE));
 			}
 			offset = offset + 4;
 			break;
@@ -128,8 +128,8 @@ size_t debugInstConstant(const char* name, Chunk* chunk, size_t offset) {
 size_t debugInstJump(const char* name, Chunk* chunk, size_t offset) {
 
 	size_t jump = 0;
-	for (int i = 0; i < JAX_CHUNK_CONST_LONG_SZ; i++) {
-		jump ^= (((size_t)(chunk->code->at(offset+1+i))) << (i * JAX_CHUNK_INST_SIZE));
+	for (int i = 0; i < BIRB_CHUNK_CONST_LONG_SZ; i++) {
+		jump ^= (((size_t)(chunk->code->at(offset+1+i))) << (i * BIRB_CHUNK_INST_SIZE));
 	}
 
 	size_t jumpto = 0;
@@ -153,8 +153,8 @@ size_t debugInstByte(const char* name, Chunk* chunk, size_t offset) {
 	switch (chunk->code->at(offset)) {
 		case OP_GETLOCAL_LONG:
 		case OP_SETLOCAL_LONG:
-			for (int i = 0; i < JAX_CHUNK_CONST_LONG_SZ; i++) {
-				constant ^= (((size_t)(chunk->code->at(offset+1+i))) << (i * JAX_CHUNK_INST_SIZE));
+			for (int i = 0; i < BIRB_CHUNK_CONST_LONG_SZ; i++) {
+				constant ^= (((size_t)(chunk->code->at(offset+1+i))) << (i * BIRB_CHUNK_INST_SIZE));
 			}
 			offset = offset + 4;
 			break;

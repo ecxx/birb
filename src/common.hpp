@@ -1,5 +1,5 @@
-#ifndef jax_common_h
-#define jax_common_h
+#ifndef birb_common_h
+#define birb_common_h
 
 #include <bits/stdc++.h> // for now i'm lazy
 

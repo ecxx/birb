@@ -4,7 +4,7 @@
 
 // allocator and deallocator
 VM::VM() {
-	frames.reserve(JAX_VM_FRAME_INI);
+	frames.reserve(BIRB_VM_FRAME_INI);
 	stack = new std::vector<Value>();
 	objects = new std::set<Object*>();
 	globals = new std::unordered_map<StringObject*, Value>();
@@ -39,8 +39,8 @@ Value VM::readConstant() {
 
 size_t VM::readLong() {
 	size_t constant = 0;
-	for (int i = 0; i < JAX_CHUNK_CONST_LONG_SZ; i++) {
-		constant ^= (((size_t)nextByte()) << (i * JAX_CHUNK_INST_SIZE));
+	for (int i = 0; i < BIRB_CHUNK_CONST_LONG_SZ; i++) {
+		constant ^= (((size_t)nextByte()) << (i * BIRB_CHUNK_INST_SIZE));
 	}
 	return constant;
 }
@@ -136,7 +136,7 @@ InterpretResult VM::call(FunctionObject* fn, int argc) {
 		}
 		return INTERPRET_RUNTIME_ERROR;
 	}
-	if (frames.size() == JAX_VM_FRAME_MAX) {
+	if (frames.size() == BIRB_VM_FRAME_MAX) {
 		runtimeError("Stack Overflow.");
 		return INTERPRET_RUNTIME_ERROR;
 	}

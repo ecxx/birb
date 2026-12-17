@@ -1,5 +1,5 @@
-#ifndef jax_string_h
-#define jax_string_h
+#ifndef birb_string_h
+#define birb_string_h
 
 #include "object.hpp"
 

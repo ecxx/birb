@@ -1,5 +1,5 @@
-#ifndef jax_debug_h
-#define jax_debug_h
+#ifndef birb_debug_h
+#define birb_debug_h
 
 #include "common.hpp"
 #include "chunk.hpp"

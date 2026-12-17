@@ -1,5 +1,5 @@
-#ifndef jax_function_h
-#define jax_function_h
+#ifndef birb_function_h
+#define birb_function_h
 
 #include "chunk.hpp"
 #include "object.hpp"

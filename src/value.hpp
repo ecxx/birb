@@ -1,5 +1,5 @@
-#ifndef jax_value_h
-#define jax_value_h
+#ifndef birb_value_h
+#define birb_value_h
 
 #include "common.hpp"
 #include "object.hpp"

@@ -1,5 +1,5 @@
-#ifndef jax_scanner_h
-#define jax_scanner_h
+#ifndef birb_scanner_h
+#define birb_scanner_h
 
 #include "common.hpp"
 #include "token.hpp"

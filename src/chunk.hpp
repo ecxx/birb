@@ -1,15 +1,15 @@
-#ifndef jax_chunk_h
-#define jax_chunk_h
+#ifndef birb_chunk_h
+#define birb_chunk_h
 
 #include "common.hpp"
 #include "value.hpp"
 
 typedef uint8_t InstCode;
-#define JAX_CHUNK_INST_MAX UINT8_MAX
-#define JAX_CHUNK_INST_SIZE 8
+#define BIRB_CHUNK_INST_MAX UINT8_MAX
+#define BIRB_CHUNK_INST_SIZE 8
 
-#define JAX_CHUNK_CONST_LONG_SZ 3
-#define JAX_CHUNK_CONST_LONG_MAX 0xFFFFFF
+#define BIRB_CHUNK_CONST_LONG_SZ 3
+#define BIRB_CHUNK_CONST_LONG_MAX 0xFFFFFF
 
 typedef enum {
 	OP_EOCHUNK,

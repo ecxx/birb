@@ -1,5 +1,5 @@
-#ifndef jax_trie_h
-#define jax_trie_h
+#ifndef birb_trie_h
+#define birb_trie_h
 
 #include "common.hpp"
 

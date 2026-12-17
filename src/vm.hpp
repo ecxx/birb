@@ -1,13 +1,13 @@
-#ifndef jax_vm_h
-#define jax_vm_h
+#ifndef birb_vm_h
+#define birb_vm_h
 
 #include "chunk.hpp"
 #include "compiler.hpp"
 #include "object.hpp"
 #include "function.hpp"
 
-#define JAX_VM_FRAME_INI 1024
-#define JAX_VM_FRAME_MAX 2048
+#define BIRB_VM_FRAME_INI 1024
+#define BIRB_VM_FRAME_MAX 2048
 
 typedef enum {
 	INTERPRET_OK,

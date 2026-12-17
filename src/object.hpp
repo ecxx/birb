@@ -1,5 +1,5 @@
-#ifndef jax_object_h
-#define jax_object_h
+#ifndef birb_object_h
+#define birb_object_h
 
 #include "common.hpp"
 
