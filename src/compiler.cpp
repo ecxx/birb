@@ -54,7 +54,7 @@ void Compiler::addLocal(Token t, bool constant) {
 		}
 	}
 
-	if (locals.size() == BIRB_CHUNK_CONST_LONG_MAX) {
+	if (locals.size() > BIRB_VAR_OP_MAX) {
 		parser->error("Too many local variables.");
 	} else {
 		locals.push_back({t, -1, constant});
@@ -84,7 +84,7 @@ size_t Compiler::addUpvalue(size_t index, bool local, bool constant) {
 		if (u.index == index && u.local == local) return i;
 	}
 
-	if (function->upvalueCount >= BIRB_CHUNK_CONST_LONG_MAX) {
+	if (function->upvalueCount > BIRB_VAR_OP_MAX) {
 		parser->error("Too many closure variables in function.");
 		return 0;
 	}
@@ -102,6 +102,10 @@ bool Compiler::upvalueIsConstant(size_t local) {
 size_t Compiler::addConstant(Value value) {
 	if (value_table.find(value) == value_table.end()) {
 		size_t val = function->chunk->addConstant(value);
+		if (val > BIRB_VAR_OP_MAX) {
+			parser->error("Too many chunk constants.");
+			return 0;
+		}
 		value_table[value] = val;
 	}
 	return value_table[value];

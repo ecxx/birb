@@ -33,22 +33,28 @@ InstCode BirbVM::nextByte() {
 	return (*(f->ip++));
 }
 
-Value BirbVM::readConstant() {
-	Frame *f = &frames.back();
-	return f->closure->function->chunk->values->at(nextByte());
-}
-
-size_t BirbVM::readLong() {
+size_t BirbVM::readVarOp() {
 	size_t constant = 0;
-	for (int i = 0; i < BIRB_CHUNK_CONST_LONG_SZ; i++) {
-		constant ^= (((size_t)nextByte()) << (i * BIRB_CHUNK_INST_SIZE));
+	int i = 0;
+	while (true) {
+		size_t code = nextByte();
+		constant ^= (code&127) << (7 * i++);
+		if ((code&128) == 0) break;
 	}
 	return constant;
 }
 
-Value BirbVM::readConstantLong() {
+size_t BirbVM::readFixedOp() {
+	size_t constant = 0;
+	for (int i = 0; i < BIRB_FIXED_OP_SIZE; i++) {
+		constant ^= (((size_t)nextByte()) << (i * BIRB_INST_SIZE));
+	}
+	return constant;
+}
+
+Value BirbVM::readConstant() {
 	Frame *f = &frames.back();
-	return f->closure->function->chunk->values->at(readLong());
+	return f->closure->function->chunk->values->at(readVarOp());
 }
 
 void BirbVM::ipInc(size_t count) {
@@ -313,10 +319,6 @@ InterpretResult BirbVM::interpret() {
 				val = readConstant();
 				stackPush(val);
 				break;
-			case OP_CONSTANT_LONG:
-				val = readConstantLong();
-				stackPush(val);
-				break;
 			case OP_NEGATE: VM_UNARY_OP(opMinus); break;
 			case OP_LNOT: VM_UNARY_OP(opLogicNot); break;
 			case OP_TRUE: stackPush(Value(true)); break;
@@ -339,63 +341,40 @@ InterpretResult BirbVM::interpret() {
 			case OP_DEFGLOB:
 				defineGlobal(readConstant());
 				break;
-			case OP_DEFGLOB_LONG:
-				defineGlobal(readConstantLong());
-				break;
 			case OP_GETGLOB:
 				res = readGlobal(readConstant());
-				if (res != INTERPRET_OK) return res;
-				break;
-			case OP_GETGLOB_LONG:
-				res = readGlobal(readConstantLong());
 				if (res != INTERPRET_OK) return res;
 				break;
 			case OP_SETGLOB:
 				res = setGlobal(readConstant());
 				if (res != INTERPRET_OK) return res;
 				break;
-			case OP_SETGLOB_LONG:
-				res = setGlobal(readConstantLong());
-				if (res != INTERPRET_OK) return res;
-				break;
 			case OP_GETLOCAL:
-				readLocal(nextByte());
-				break;
-			case OP_GETLOCAL_LONG:
-				readLocal(readLong());
+				readLocal(readVarOp());
 				break;
 			case OP_SETLOCAL:
-				setLocal(nextByte());
-				break;
-			case OP_SETLOCAL_LONG:
-				setLocal(readLong());
+				setLocal(readVarOp());
 				break;
 			case OP_GETUPV:
-				readUpvalue(nextByte());
-				break;
-			case OP_GETUPV_LONG:
-				readUpvalue(readLong());
+				readUpvalue(readVarOp());
 				break;
 			case OP_SETUPV:
-				setUpvalue(nextByte());
-				break;
-			case OP_SETUPV_LONG:
-				setUpvalue(readLong());
+				setUpvalue(readVarOp());
 				break;
 			case OP_JMP:
-				jump = readLong();
+				jump = readFixedOp();
 				ipInc(jump);
 				break;
 			case OP_J_TRUE:
-				jump = readLong();
+				jump = readFixedOp();
 				if (stackTop().truthValue()) ipInc(jump);
 				break;
 			case OP_J_FALSE:
-				jump = readLong();
+				jump = readFixedOp();
 				if (!(stackTop().truthValue())) ipInc(jump);
 				break;
 			case OP_J_NEG:
-				jump = readLong();
+				jump = readFixedOp();
 				ipDec(jump);
 				break;
 			case OP_CALL:
@@ -411,13 +390,11 @@ InterpretResult BirbVM::interpret() {
 				if (res != INTERPRET_OK) return res;
 				break;
 			case OP_CLOSURE: {
-				FunctionObject* ob = (FunctionObject*) readConstantLong().val._obj;
+				FunctionObject* ob = (FunctionObject*) readConstant().val._obj;
 				ClosureObject* cl = new ClosureObject(ob);
 				for (int i = 0; i < ob->upvalueCount; i++) {
 					InstCode encs = nextByte();
-					size_t index;
-					if (encs & 2) index = readLong();
-					else index = nextByte();
+					size_t index = readVarOp();
 					if (encs & 1) {
 						cl->upvalues[i] = captureUpvalue(frames.back().slots + index);
 					} else {
