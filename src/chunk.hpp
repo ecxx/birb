@@ -5,18 +5,18 @@
 #include "value.hpp"
 
 typedef uint8_t InstCode;
-#define BIRB_CHUNK_INST_MAX UINT8_MAX
-#define BIRB_CHUNK_INST_SIZE 8
+#define BIRB_INST_SIZE 8
 
-#define BIRB_CHUNK_CONST_LONG_SZ 3
-#define BIRB_CHUNK_CONST_LONG_MAX 0xFFFFFF
+#define BIRB_FIXED_OP_SIZE 3
+#define BIRB_FIXED_OP_MAX 0xFFFFFF
+
+#define BIRB_VAR_OP_MAX 0x1FFFFF
 
 typedef enum {
 	OP_EOCHUNK,
 	OP_RETURN,
 
 	OP_CONSTANT,
-	OP_CONSTANT_LONG,
 	OP_NIL,
 	OP_FALSE,
 	OP_TRUE,
@@ -38,21 +38,14 @@ typedef enum {
 	OP_POP,
 
 	OP_DEFGLOB,
-	OP_DEFGLOB_LONG,
 	OP_GETGLOB,
-	OP_GETGLOB_LONG,
 	OP_SETGLOB,
-	OP_SETGLOB_LONG,
 
 	OP_GETLOCAL,
-	OP_GETLOCAL_LONG,
 	OP_SETLOCAL,
-	OP_SETLOCAL_LONG,
 
 	OP_GETUPV,
-	OP_GETUPV_LONG,
 	OP_SETUPV,
-	OP_SETUPV_LONG,
 
 	OP_JMP,
 	OP_J_TRUE,
@@ -79,9 +72,12 @@ struct Chunk {
 	size_t writeCode(InstCode instcode, size_t line);
 
 	size_t addConstant(Value value);
-	int writeConstant(size_t constant, size_t line);
-	int writeConstant(size_t constant, size_t line, InstCode sh, InstCode lng);
-	int writeConstantLong(size_t constant, size_t line, InstCode code);
+
+	int writeOpVar(InstCode code, size_t constant, size_t line);
+	int writeOpFixed(InstCode code, size_t constant, size_t line);
+
+	int writeOpVar(size_t constant, size_t line);
+	int writeOpFixed(size_t constant, size_t line);
 
 	size_t getLineNo(size_t offset);
 };

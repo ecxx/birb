@@ -44,9 +44,9 @@ struct BirbVM {
 	~BirbVM();
 
 	InstCode nextByte();
+	size_t readVarOp();
+	size_t readFixedOp();
 	Value readConstant();
-	size_t readLong();
-	Value readConstantLong();
 
 	void ipInc(size_t count);
 	void ipDec(size_t count);

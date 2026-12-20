@@ -28,26 +28,32 @@ size_t Chunk::addConstant(Value value) {
 	return values->size()-1;
 }
 
-int Chunk::writeConstant(size_t constant, size_t line) {
-	return writeConstant(constant, line, OP_CONSTANT, OP_CONSTANT_LONG);
-}
-
-int Chunk::writeConstant(size_t constant, size_t line, InstCode sh, InstCode lng) {
-	if (constant <= BIRB_CHUNK_INST_MAX) {
-		writeCode(sh, line);
-		writeCode((InstCode) constant, line);
-		return 0;
-	} else {
-		return writeConstantLong(constant, line, lng);
-	}
-}
-
-int Chunk::writeConstantLong(size_t constant, size_t line, InstCode code) {
-	if (constant >= BIRB_CHUNK_CONST_LONG_MAX) return 1;
+int Chunk::writeOpVar(InstCode code, size_t constant, size_t line) {
 	writeCode(code, line);
-	for (int i = 0; i < 3; i++) {
+	return writeOpVar(constant, line);
+}
+
+int Chunk::writeOpFixed(InstCode code, size_t constant, size_t line) {
+	writeCode(code, line);
+	return writeOpFixed(constant, line);
+}
+
+int Chunk::writeOpVar(size_t constant, size_t line) {
+	if (constant > BIRB_VAR_OP_MAX) return 1;
+	do {
+		InstCode write = constant&127;
+		if (constant > 127) write |= (1<<7);
+		writeCode(write, line);
+		constant >>= 7;
+	} while (constant);
+	return 0;
+}
+
+int Chunk::writeOpFixed(size_t constant, size_t line) {
+	if (constant = BIRB_FIXED_OP_MAX) return 1;
+	for (int i = 0; i < BIRB_FIXED_OP_SIZE; i++) {
 		writeCode((InstCode) constant&255, line);
-		constant >>= BIRB_CHUNK_INST_SIZE;
+		constant >>= BIRB_INST_SIZE;
 	}
 	return 0;
 }

@@ -429,11 +429,10 @@ void Parser::function(FunctionType fntype) {
 	compilers.pop_back();
 	compiler = compilers.back();
 	size_t cid = compiler->addConstant(Value(fn));
-	currentChunk()->writeConstantLong(cid, current.line, OP_CLOSURE);
+	currentChunk()->writeOpVar(OP_CLOSURE, cid, current.line);
 	for (int i = 0; i < fn->upvalueCount; i++) {
-		InstCode enc = 0;
-		if (c.upvalues[i].local) enc |= 1;
-		currentChunk()->writeConstant(c.upvalues[i].index, current.line, enc, enc|(InstCode)2);
+		InstCode enc = (c.upvalues[i].local) ? 1 : 0;
+		currentChunk()->writeOpVar(enc, c.upvalues[i].index, current.line);
 	}
 }
 
@@ -582,7 +581,7 @@ void Parser::writeByte(InstCode byte, Args... bytes) {
 }
 
 void Parser::writeConstant(size_t cid) {
-	currentChunk()->writeConstant(cid, current.line);
+	currentChunk()->writeOpVar(OP_CONSTANT, cid, current.line);
 }
 
 void Parser::writeConstant(Value v) {
@@ -590,54 +589,54 @@ void Parser::writeConstant(Value v) {
 }
 
 void Parser::writeGlobalDefine(size_t cid) {
-	currentChunk()->writeConstant(cid, current.line, OP_DEFGLOB, OP_DEFGLOB_LONG);
+	currentChunk()->writeOpVar(OP_DEFGLOB, cid, current.line);
 }
 
 void Parser::writeGlobalRead(size_t cid) {
-	currentChunk()->writeConstant(cid, current.line, OP_GETGLOB, OP_GETGLOB_LONG);
+	currentChunk()->writeOpVar(OP_GETGLOB, cid, current.line);
 }
 
 void Parser::writeGlobalSet(size_t cid) {
-	currentChunk()->writeConstant(cid, current.line, OP_SETGLOB, OP_SETGLOB_LONG);
+	currentChunk()->writeOpVar(OP_SETGLOB, cid, current.line);
 }
 
 void Parser::writeLocalRead(size_t cid) {
-	currentChunk()->writeConstant(cid, current.line, OP_GETLOCAL, OP_GETLOCAL_LONG);
+	currentChunk()->writeOpVar(OP_GETLOCAL, cid, current.line);
 }
 
 void Parser::writeLocalSet(size_t cid) {
-	currentChunk()->writeConstant(cid, current.line, OP_SETLOCAL, OP_SETLOCAL_LONG);
+	currentChunk()->writeOpVar(OP_SETLOCAL, cid, current.line);
 }
 
 void Parser::writeUpValueRead(size_t cid) {
-	currentChunk()->writeConstant(cid, current.line, OP_GETUPV, OP_GETUPV_LONG);
+	currentChunk()->writeOpVar(OP_GETUPV, cid, current.line);
 }
 
 void Parser::writeUpValueSet(size_t cid) {
-	currentChunk()->writeConstant(cid, current.line, OP_SETUPV, OP_SETUPV_LONG);
+	currentChunk()->writeOpVar(OP_SETUPV, cid, current.line);
 }
 
 size_t Parser::writeJump(OpCode inst) {
-	currentChunk()->writeConstantLong(0, current.line, inst);
+	currentChunk()->writeOpFixed(inst, 0, current.line);
 	return currentChunk()->code->size();
 }
 
 size_t Parser::writeJump(OpCode inst, size_t target) {
-	size_t offset = currentChunk()->code->size() - target + 1 + BIRB_CHUNK_CONST_LONG_SZ;
-	int result = currentChunk()->writeConstantLong(offset, current.line, inst);
+	size_t offset = currentChunk()->code->size() - target + 1 + BIRB_FIXED_OP_SIZE;
+	int result = currentChunk()->writeOpFixed(inst, offset, current.line);
 	if (result != 0) error("<E> Out of instruction memory.");
 	return currentChunk()->code->size();
 }
 
 void Parser::patchJump(size_t offset) {
 	size_t jump = currentChunk()->code->size() - offset;
-	if (jump >= BIRB_CHUNK_CONST_LONG_MAX) {
+	if (jump > BIRB_FIXED_OP_MAX) {
 		error("<E> Out of instruction memory.");
 	}
 	size_t _j = jump;
-	for (size_t i = offset-3; i < offset; i++) {
+	for (size_t i = offset-BIRB_FIXED_OP_SIZE; i < offset; i++) {
 		(*currentChunk()->code)[i] = (InstCode) _j&255;
-		_j >>= BIRB_CHUNK_INST_SIZE;
+		_j >>= BIRB_INST_SIZE;
 	}
 }
 
