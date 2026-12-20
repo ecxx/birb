@@ -32,33 +32,38 @@ Value::Value(Object* o) {
 	}
 }
 
-void Value::printDef() {
+Value::Value(Value* v) {
+	type = v->type;
+	val = v->val;
+}
+
+void Value::printDef(FILE* fd) {
 	switch (type) {
 		case VALUE_DOUBLE:
-			printf("Float [%f]", val._flt); break;
+			fprintf(fd, "Float [%f]", val._flt); break;
 		case VALUE_INT:
-			printf("Int [%d]", val._int); break;
+			fprintf(fd, "Int [%d]", val._int); break;
 		case VALUE_BOOL:
-			printf("Bool [%s]", val._bool ? "True" : "False"); break;
+			fprintf(fd, "Bool [%s]", val._bool ? "True" : "False"); break;
 		case VALUE_NIL:
-			printf("nil []"); break;
+			fprintf(fd, "nil []"); break;
 		case VALUE_OBJECT:
-			val._obj->printDef(); break;
+			val._obj->printDef(fd); break;
 	}
 }
 
-void Value::printVal() {
+void Value::printVal(FILE* fd) {
 	switch (type) {
 		case VALUE_DOUBLE:
-			printf("%f", val._flt); break;
+			fprintf(fd, "%f", val._flt); break;
 		case VALUE_INT:
-			printf("%d", val._int); break;
+			fprintf(fd, "%d", val._int); break;
 		case VALUE_BOOL:
-			printf("%s", val._bool ? "True" : "False"); break;
+			fprintf(fd, "%s", val._bool ? "True" : "False"); break;
 		case VALUE_NIL:
-			printf("nil"); break;
+			fprintf(fd, "nil"); break;
 		case VALUE_OBJECT:
-			val._obj->printVal(); break;
+			val._obj->printVal(fd); break;
 	}
 }
 

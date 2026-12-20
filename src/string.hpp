@@ -16,8 +16,8 @@ struct StringObject : public Object {
 
 	static StringObject* intern(std::string::iterator begin, std::string::iterator end);
 
-	void printDef() override;
-	void printVal() override;
+	void printDef(FILE* fd) override;
+	void printVal(FILE* fd) override;
 
 	Object* opPlus(Object* other) override;
 	bool opGreater(Object* other) override;

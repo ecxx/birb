@@ -28,9 +28,10 @@ struct Value {
 	Value(double f);
 	Value(bool b);
 	Value(Object* o);
+	Value(Value* v);
 
-	void printDef();
-	void printVal();
+	void printDef(FILE* fd = stdout);
+	void printVal(FILE* fd = stdout);
 
 	bool truthValue();
 	bool operator==(Value other);

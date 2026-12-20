@@ -11,12 +11,12 @@ NativeObject::~NativeObject() {
 	
 };
 
-void NativeObject::printDef() {
-	printf("Native Fn <%p>", this);
+void NativeObject::printDef(FILE* fd) {
+	fprintf(fd, "Native Fn <%p>", this);
 }
 
-void NativeObject::printVal() {
-	printf("Native Fn <%p>", this);
+void NativeObject::printVal(FILE* fd) {
+	fprintf(fd, "Native Fn <%p>", this);
 }
 
 bool birbNClock(BirbVM* vm, int argc, void* userdata) {

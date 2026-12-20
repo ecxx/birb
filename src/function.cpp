@@ -9,22 +9,22 @@ FunctionObject::~FunctionObject() {
 	delete chunk;
 }
 
-void FunctionObject::printDef() {
+void FunctionObject::printDef(FILE* fd) {
 	if (type == FNTYPE_SCRIPT) {
-		printf("Script <%p>", this);
+		fprintf(fd, "Script <%p>", this);
 	} else if (name == nullptr) {
-		printf("Obj Anonymous Fn <%p>", this);
+		fprintf(fd, "Obj Anonymous Fn <%p>", this);
 	} else {
-		printf("Obj Fn <%p> [%s]", this, name->str->c_str());
+		fprintf(fd, "Obj Fn <%p> [%s]", this, name->str->c_str());
 	}
 }
 
-void FunctionObject::printVal() {
+void FunctionObject::printVal(FILE* fd) {
 	if (type == FNTYPE_SCRIPT) {
-		printf("<Script %p>", this);
+		fprintf(fd, "<Script %p>", this);
 	} else if (name == nullptr) {
-		printf("<Anonymous Fn %p>", this);
+		fprintf(fd, "<Anonymous Fn %p>", this);
 	} else {
-		printf("<Fn %s>", name->str->c_str());
+		fprintf(fd, "<Fn %s>", name->str->c_str());
 	}
 }

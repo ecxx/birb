@@ -1,4 +1,5 @@
 #include "debug.hpp"
+#include "closure.hpp"
 
 void debugChunkCode(Chunk* chunk) {
 	for (int offset = 0; offset < chunk->code->size();) {
@@ -11,12 +12,12 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 	size_t lineNo = chunk->getLineNo(offset);
 
 	if (offset > 0 && lineNo == chunk->getLineNo(offset-1)) {
-		printf("   | ");
+		fprintf(stderr, "   | ");
 	} else {
-		printf("%4d ", lineNo);
+		fprintf(stderr, "%4d ", lineNo);
 	}
 
-	printf("%04zX ", offset);
+	fprintf(stderr, "%04zX ", offset);
 
 	switch (inst) {
 		case OP_RETURN:
@@ -73,6 +74,14 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 			return debugInstByte("OP_SETLOCAL", chunk, offset);
 		case OP_SETLOCAL_LONG:
 			return debugInstByte("OP_SETLOCAL_LONG", chunk, offset);
+		case OP_GETUPV:
+			return debugInstByte("OP_GETUPV", chunk, offset);
+		case OP_GETUPV_LONG:
+			return debugInstByte("OP_GETUPV_LONG", chunk, offset);
+		case OP_SETUPV:
+			return debugInstByte("OP_SETUPV", chunk, offset);
+		case OP_SETUPV_LONG:
+			return debugInstByte("OP_SETUPV_LONG", chunk, offset);
 		case OP_JMP:
 			return debugInstJump("OP_JMP", chunk, offset);
 		case OP_J_TRUE:
@@ -85,15 +94,19 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 			return debugInstByte("OP_CALL", chunk, offset);
 		case OP_TAIL:
 			return debugInstByte("OP_TAIL", chunk, offset);
+		case OP_CLOSURE:
+			return debugInstClosure("OP_CLOSURE", chunk, offset);
+		case OP_CLOSE_UPVALUE:
+			return debugInstSimple("OP_CLOSE_UPVALUE", offset);
 		default:
-			printf("Unknown Opcode %d\n", inst);
+			fprintf(stderr, "Unknown Opcode %d\n", inst);
 			return offset+1;
 	}
 	
 }
 
 size_t debugInstSimple(const char* name, size_t offset) {
-	printf("%s\n", name);
+	fprintf(stderr, "%s\n", name);
 	return offset+1;
 }
 
@@ -118,9 +131,9 @@ size_t debugInstConstant(const char* name, Chunk* chunk, size_t offset) {
 			offset = offset + 2;
 			break;
 	}
-	printf("%-16s % 6X: ", name, constant);
-	chunk->values->at(constant).printDef();
-	printf("\n");
+	fprintf(stderr, "%-16s % 6X: ", name, constant);
+	chunk->values->at(constant).printDef(stderr);
+	fprintf(stderr, "\n");
 	return offset;
 
 }
@@ -141,8 +154,8 @@ size_t debugInstJump(const char* name, Chunk* chunk, size_t offset) {
 			jumpto = offset + jump + 4;
 	}
 
-	printf("%-16s % 6X: %04zX -> %04zX", name, jump, offset, jumpto);
-	printf("\n");
+	fprintf(stderr, "%-16s % 6X: %04zX -> %04zX", name, jump, offset, jumpto);
+	fprintf(stderr, "\n");
 	return offset+4;
 
 }
@@ -153,6 +166,8 @@ size_t debugInstByte(const char* name, Chunk* chunk, size_t offset) {
 	switch (chunk->code->at(offset)) {
 		case OP_GETLOCAL_LONG:
 		case OP_SETLOCAL_LONG:
+		case OP_GETUPV_LONG:
+		case OP_SETUPV_LONG:
 			for (int i = 0; i < BIRB_CHUNK_CONST_LONG_SZ; i++) {
 				constant ^= (((size_t)(chunk->code->at(offset+1+i))) << (i * BIRB_CHUNK_INST_SIZE));
 			}
@@ -160,20 +175,57 @@ size_t debugInstByte(const char* name, Chunk* chunk, size_t offset) {
 			break;
 		case OP_GETLOCAL:
 		case OP_SETLOCAL:
+		case OP_GETUPV:
+		case OP_SETUPV:
 		case OP_CALL:
 			constant = chunk->code->at(offset+1); 
 			offset = offset + 2;
 			break;
 	}
-	printf("%-16s % 6X.\n", name, constant);
+	fprintf(stderr, "%-16s % 6X.\n", name, constant);
+	return offset;
+
+}
+
+size_t debugInstClosure(const char* name, Chunk* chunk, size_t offset) {
+
+	size_t constant = 0;
+	for (int i = 0; i < BIRB_CHUNK_CONST_LONG_SZ; i++) {
+		constant ^= (((size_t)(chunk->code->at(offset+1+i))) << (i * BIRB_CHUNK_INST_SIZE));
+	}
+	offset += 4;
+	fprintf(stderr, "%-16s % 6X: ", name, constant);
+	chunk->values->at(constant).printDef(stderr);
+	fprintf(stderr, "\n");
+
+	FunctionObject* function = (FunctionObject*) chunk->values->at(constant).val._obj;
+	for (int i = 0; i < function->upvalueCount; i++) {
+		InstCode next = chunk->code->at(offset);
+		fprintf(stderr, "   | %04zX .               ", offset);
+		size_t ref = 0;
+		if (next&2) {
+			for (int i = 0; i < BIRB_CHUNK_CONST_LONG_SZ; i++) {
+				ref ^= (((size_t)(chunk->code->at(offset+1+i))) << (i * BIRB_CHUNK_INST_SIZE));
+			}
+			offset += 4;
+		} else {
+			ref = chunk->code->at(offset+1);
+			offset += 2;
+		}
+		
+		if (next&1) fprintf(stderr, "local ");
+		else fprintf(stderr, "upvalue ");
+
+		fprintf(stderr, "%zd\n", ref);
+	}
 	return offset;
 
 }
 
 void debugChunkValues(Chunk* chunk) {
 	for (int offset = 0; offset < chunk->values->size(); offset++) {
-		printf("% 6zX -> ", offset);
-		chunk->values->at(offset).printDef();
-		printf("\n");
+		fprintf(stderr, "% 6zX -> ", offset);
+		chunk->values->at(offset).printDef(stderr);
+		fprintf(stderr, "\n");
 	}
 }

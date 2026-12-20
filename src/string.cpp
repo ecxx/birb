@@ -27,12 +27,12 @@ StringObject::~StringObject() {
 	delete str;
 }
 
-void StringObject::printDef() {
-	printf("Obj String <%p> [%s]", this, str->c_str());
+void StringObject::printDef(FILE* fd) {
+	fprintf(fd, "Obj String <%p> [%s]", this, str->c_str());
 }
 
-void StringObject::printVal() {
-	printf("%s", str->c_str());
+void StringObject::printVal(FILE* fd) {
+	fprintf(fd, "%s", str->c_str());
 }
 
 Object* StringObject::opPlus(Object* other) {

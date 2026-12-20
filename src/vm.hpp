@@ -3,6 +3,7 @@
 
 #include "chunk.hpp"
 #include "compiler.hpp"
+#include "parser.hpp"
 #include "object.hpp"
 #include "native.hpp"
 #include "function.hpp"
@@ -18,7 +19,7 @@ typedef enum {
 
 struct Frame {
 
-	FunctionObject* function;
+	ClosureObject* closure;
 	std::vector<InstCode>::iterator ip;
 	size_t slots;
 
@@ -29,7 +30,8 @@ struct BirbVM {
 	std::vector<Frame> frames;
 
 	Parser* parser;
-	std::unordered_map<StringObject*, Value>* globals;
+	std::unordered_map<StringObject*, Value> globals {};
+	std::map<size_t, UpvalueObject*> upvalues {};
 
 	/*
 	Chunk* chunk;
@@ -63,12 +65,18 @@ struct BirbVM {
 	InterpretResult setGlobal(Value glob);
 	void readLocal(size_t loc);
 	void setLocal(size_t loc);
+	void readUpvalue(size_t loc);
+	void setUpvalue(size_t loc);
 
-	InterpretResult call(FunctionObject* f, int argc);
+	UpvalueObject* captureUpvalue(size_t stackSlot);
+	void closeUpvalue(size_t start);
+	void closeUpvaluesAbove(size_t minimum);
+
+	InterpretResult call(ClosureObject* f, int argc);
 	InterpretResult callNative(NativeObject* n, int argc);
 	InterpretResult callVal(Value v, int argc);
 
-	InterpretResult tail(FunctionObject* f, int argc);
+	InterpretResult tail(ClosureObject* f, int argc);
 	InterpretResult tailVal(Value v, int argc);
 
 	void registerNative(NativeObject* object);

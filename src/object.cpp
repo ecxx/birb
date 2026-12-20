@@ -22,12 +22,12 @@ void Object::retag(std::set<Object*>* new_tag) {
 	tag = new_tag;
 }
 
-void Object::printDef() {
-	printf("Obj <%p>", this);
+void Object::printDef(FILE* fd = stdout) {
+	fprintf(fd, "Obj <%p>", this);
 };
 
-void Object::printVal() {
-	printDef();
+void Object::printVal(FILE* fd = stdout) {
+	printDef(fd);
 }
 
 Object* Object::opPlus(Object* other) { return new Object(OBJ_ERROR); };

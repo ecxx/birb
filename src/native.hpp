@@ -20,8 +20,8 @@ struct NativeObject : public Object {
 	NativeObject(BirbNativeFn fn, int a, std::string n);
 	~NativeObject();
 
-	void printDef() override;
-	void printVal() override;
+	void printDef(FILE* fd) override;
+	void printVal(FILE* fd) override;
 
 };
 

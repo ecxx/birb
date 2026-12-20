@@ -49,6 +49,11 @@ typedef enum {
 	OP_SETLOCAL,
 	OP_SETLOCAL_LONG,
 
+	OP_GETUPV,
+	OP_GETUPV_LONG,
+	OP_SETUPV,
+	OP_SETUPV_LONG,
+
 	OP_JMP,
 	OP_J_TRUE,
 	OP_J_FALSE,
@@ -56,6 +61,9 @@ typedef enum {
 
 	OP_CALL,
 	OP_TAIL,
+
+	OP_CLOSURE,
+	OP_CLOSE_UPVALUE,
 } OpCode;
 
 struct Chunk {
@@ -72,8 +80,8 @@ struct Chunk {
 
 	size_t addConstant(Value value);
 	int writeConstant(size_t constant, size_t line);
-	int writeConstant(size_t constant, size_t line, OpCode sh, OpCode lng);
-	int writeConstantLong(size_t constant, size_t line, OpCode code);
+	int writeConstant(size_t constant, size_t line, InstCode sh, InstCode lng);
+	int writeConstantLong(size_t constant, size_t line, InstCode code);
 
 	size_t getLineNo(size_t offset);
 };

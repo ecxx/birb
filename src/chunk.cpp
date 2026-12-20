@@ -32,8 +32,8 @@ int Chunk::writeConstant(size_t constant, size_t line) {
 	return writeConstant(constant, line, OP_CONSTANT, OP_CONSTANT_LONG);
 }
 
-int Chunk::writeConstant(size_t constant, size_t line, OpCode sh, OpCode lng) {
-	if (constant < BIRB_CHUNK_INST_MAX) {
+int Chunk::writeConstant(size_t constant, size_t line, InstCode sh, InstCode lng) {
+	if (constant <= BIRB_CHUNK_INST_MAX) {
 		writeCode(sh, line);
 		writeCode((InstCode) constant, line);
 		return 0;
@@ -42,7 +42,7 @@ int Chunk::writeConstant(size_t constant, size_t line, OpCode sh, OpCode lng) {
 	}
 }
 
-int Chunk::writeConstantLong(size_t constant, size_t line, OpCode code) {
+int Chunk::writeConstantLong(size_t constant, size_t line, InstCode code) {
 	if (constant >= BIRB_CHUNK_CONST_LONG_MAX) return 1;
 	writeCode(code, line);
 	for (int i = 0; i < 3; i++) {

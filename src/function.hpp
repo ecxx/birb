@@ -14,14 +14,15 @@ struct FunctionObject : public Object {
 
 	FunctionType type;
 	int arity = 0;
+	size_t upvalueCount = 0;
 	StringObject* name = nullptr;
 	Chunk* chunk;
 
 	FunctionObject(FunctionType t);
 	~FunctionObject();
 
-	void printDef() override;
-	void printVal() override;
+	void printDef(FILE* fd) override;
+	void printVal(FILE* fd) override;
 
 };
 
