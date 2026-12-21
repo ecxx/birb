@@ -1,5 +1,6 @@
 #include "string.hpp"
 #include "trie.hpp"
+#include "value.hpp"
 
 Trie StringObject::trie = Trie();
 
@@ -35,27 +36,30 @@ void StringObject::printVal(FILE* fd) {
 	fprintf(fd, "%s", str->c_str());
 }
 
-Object* StringObject::opPlus(Object* other) {
-	if (other->type != OBJ_STRING) 
-		return new Object(OBJ_ERROR);
+Value StringObject::opPlus(Value other) {
+	if (other.type != VALUE_OBJECT) return ERROR_VALUE;
+	Object* ob = other.val._obj;
+	if (ob->type != OBJ_STRING) return ERROR_VALUE;
 	
-	StringObject* s = (StringObject*) other;
+	StringObject* s = (StringObject*) ob;
 	std::string result = *str + *(s->str);
 	return StringObject::intern(result.begin(), result.end());
 }
 
-bool StringObject::opGreater(Object* other) {
-	if (other->type != OBJ_STRING) 
-		return Object::opGreater(other);
-
-	StringObject* s = (StringObject*) other;
+Value StringObject::opLess(Value other) {
+	if (other.type != VALUE_OBJECT) return ERROR_VALUE;
+	Object* ob = other.val._obj;
+	if (ob->type != OBJ_STRING) return ERROR_VALUE;
+	
+	StringObject* s = (StringObject*) ob;
 	return (str->compare(*(s->str)) < 0);
 }
 
-bool StringObject::opLess(Object* other) {
-	if (other->type != OBJ_STRING) 
-		return Object::opLess(other);
-
-	StringObject* s = (StringObject*) other;
+Value StringObject::opGreater(Value other) {
+	if (other.type != VALUE_OBJECT) return ERROR_VALUE;
+	Object* ob = other.val._obj;
+	if (ob->type != OBJ_STRING) return ERROR_VALUE;
+	
+	StringObject* s = (StringObject*) ob;
 	return (str->compare(*(s->str)) > 0);
 }

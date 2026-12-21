@@ -283,6 +283,9 @@ InterpretResult BirbVM::interpret() {
 		return INTERPRET_RUNTIME_ERROR;\
 	} while (false)
 
+#define VM_ZEROGUARD \
+	if (stackTop().isZero()) EXIT_WITH_ERROR("Division by Zero");
+
 #define VM_BIN_OP(op) \
 	do { \
     	Value b = stackPop(), a = stackPop();\
@@ -321,13 +324,20 @@ InterpretResult BirbVM::interpret() {
 				break;
 			case OP_NEGATE: VM_UNARY_OP(opMinus); break;
 			case OP_LNOT: VM_UNARY_OP(opLogicNot); break;
+			case OP_BNOT: VM_UNARY_OP(opBinaryNot); break;
 			case OP_TRUE: stackPush(Value(true)); break;
 			case OP_FALSE: stackPush(Value(false)); break;
 			case OP_NIL: stackPush(Value()); break;
 			case OP_ADD: VM_BIN_OP(opPlus); break;
 			case OP_SUB: VM_BIN_OP(opMinus); break;
 			case OP_MUL: VM_BIN_OP(opTimes); break;
-			case OP_DIV: VM_BIN_OP(opDivide); break;
+			case OP_DIV: VM_ZEROGUARD; VM_BIN_OP(opDivide); break;
+			case OP_MOD: VM_ZEROGUARD; VM_BIN_OP(opRemainder); break;
+			case OP_BIN_AND: VM_BIN_OP(opBinaryAnd); break;
+			case OP_BIN_OR: VM_BIN_OP(opBinaryOr); break;
+			case OP_BIN_XOR: VM_BIN_OP(opBinaryXor); break;
+			case OP_LSHIFT: VM_BIN_OP(opLShift); break;
+			case OP_RSHIFT: VM_BIN_OP(opRShift); break;
 			case OP_EQUAL: VM_BIN_OP(opEquals); break;
 			case OP_LESS: VM_BIN_OP(opLess); break;
 			case OP_GREATER: VM_BIN_OP(opGreater); break;

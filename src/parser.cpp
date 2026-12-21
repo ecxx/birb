@@ -15,23 +15,28 @@ ParseRule rules[] = {
 	[TOKEN_MINUS]			= {P::unary, 	P::binary,	PREC_TERM},
 	[TOKEN_STAR]			= {nullptr,		P::binary,	PREC_FACTOR},
 	[TOKEN_SLASH]			= {nullptr,		P::binary,	PREC_FACTOR},
-	[TOKEN_PERCENT]			= {nullptr,		nullptr,	PREC_FACTOR},
+	[TOKEN_PERCENT]			= {nullptr,		P::binary,	PREC_FACTOR},
+	[TOKEN_PLUS_EQUAL] 		= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_MINUS_EQUAL]		= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_STAR_EQUAL]		= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_SLASH_EQUAL]		= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_PERCENT_EQUAL]	= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_LESS] 			= {nullptr, 	P::binary,	PREC_COMP},
 	[TOKEN_LESS_EQUAL] 		= {nullptr, 	P::binary,	PREC_COMP},
-	[TOKEN_LESS_LESS] 		= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_LESS_LESS] 		= {nullptr,		P::binary,	PREC_SHIFT},
 	[TOKEN_GREATER] 		= {nullptr,		P::binary,	PREC_COMP},
 	[TOKEN_GREATER_EQUAL]	= {nullptr, 	P::binary,	PREC_COMP},
-	[TOKEN_GREATER_GREATER]	= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_GREATER_GREATER]	= {nullptr,		P::binary,	PREC_SHIFT},
 	[TOKEN_EQUAL]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_EQUAL_EQUAL]		= {nullptr,		P::binary,	PREC_EQ},
 	[TOKEN_BANG]			= {P::unary,	nullptr,	PREC_UNARY},
 	[TOKEN_BANG_EQUAL]		= {nullptr,		P::binary,	PREC_EQ},
-	[TOKEN_PIPE]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_PIPE]			= {nullptr,		P::binary,	PREC_BIT_OR},
 	[TOKEN_PIPE_PIPE]		= {nullptr,		P::binary,	PREC_LOGIC_OR},
-	[TOKEN_AMP]				= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_AMP]				= {nullptr,		P::binary,	PREC_BIT_AND},
 	[TOKEN_AMP_AMP]			= {nullptr,		P::binary,	PREC_LOGIC_AND},	
-	[TOKEN_CARET]			= {nullptr,		nullptr,	PREC_NONE},
-	[TOKEN_TILDE]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_CARET]			= {nullptr,		P::binary,	PREC_BIT_XOR},
+	[TOKEN_TILDE]			= {P::unary,	nullptr,	PREC_UNARY},
 	[TOKEN_VAR]				= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_CONST]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_IF]				= {nullptr,		nullptr,	PREC_NONE},
@@ -106,7 +111,7 @@ void Parser::parsePrecedence(Precedence prec) {
 		infix(*this);
 	}
 
-	if (assignFlag && match(TOKEN_EQUAL)) {
+	if (assignFlag && (match(TOKEN_EQUAL) || inPlaceOperator())) {
 		error("Invalid assignment target.");
 	}
 }
@@ -186,12 +191,18 @@ void Parser::binary() {
 		case TOKEN_MINUS: return writeByte(OP_SUB);
 		case TOKEN_STAR: return writeByte(OP_MUL);
 		case TOKEN_SLASH: return writeByte(OP_DIV);
+		case TOKEN_PERCENT: return writeByte(OP_MOD);
 		case TOKEN_EQUAL_EQUAL: return writeByte(OP_EQUAL);
 		case TOKEN_LESS: return writeByte(OP_LESS);
 		case TOKEN_GREATER: return writeByte(OP_GREATER);
 		case TOKEN_BANG_EQUAL: return writeByte(OP_EQUAL, OP_LNOT);
 		case TOKEN_LESS_EQUAL: return writeByte(OP_GREATER, OP_LNOT);
 		case TOKEN_GREATER_EQUAL: return writeByte(OP_LESS, OP_LNOT);
+		case TOKEN_AMP: return writeByte(OP_BIN_AND);
+		case TOKEN_PIPE: return writeByte(OP_BIN_OR);
+		case TOKEN_CARET: return writeByte(OP_BIN_XOR);
+		case TOKEN_LESS_LESS: return writeByte(OP_LSHIFT);
+		case TOKEN_GREATER_GREATER: return writeByte(OP_RSHIFT);
 		case TOKEN_AMP_AMP:
 		case TOKEN_PIPE_PIPE:
 			return patchJump(logic_jump);
@@ -210,6 +221,7 @@ void Parser::unary() {
 	switch (operatorType) {
 		case TOKEN_MINUS: writeByte(OP_NEGATE); break;
 		case TOKEN_BANG: writeByte(OP_LNOT); break;
+		case TOKEN_TILDE: writeByte(OP_BNOT); break;
 		default: return;
 	} 
 }
@@ -321,39 +333,39 @@ void Parser::variable() {
 
 void Parser::varGet(Token tok) {
 	size_t arg = compiler->findLocal(tok);
+
+	OpCode getter, setter;
+	bool isConst;
 	
 	if (arg != -1) {
-		if (assignFlag && match(TOKEN_EQUAL)) {
-			if (compiler->localIsConstant(arg)) {
-				error(&tok, "Attempted assignment of constant variable.");
-			}
-			expr();
-			writeLocalSet(arg);
-		} else {
-			writeLocalRead(arg);
-		}
+		getter = OP_GETLOCAL;
+		setter = OP_SETLOCAL;
+		isConst = compiler->localIsConstant(arg);
 	} else if ((arg = findUpvalue(tok)) != -1) {
-		if (assignFlag && match(TOKEN_EQUAL)) {
-			if (compiler->upvalueIsConstant(arg)) {
-				error(&tok, "Attempted assignment of constant variable.");
-			}
-			expr();
-			writeUpValueSet(arg);
-		} else {
-			writeUpValueRead(arg);
-		}
+		getter = OP_GETUPV;
+		setter = OP_SETUPV;
+		isConst = compiler->upvalueIsConstant(arg);
 	} else {
 		arg = identifierConstant(&tok);
-		if (assignFlag && match(TOKEN_EQUAL)) {
-			StringObject* ob = (StringObject*) currentChunk()->values->at(arg).val._obj;
-			if (known_constants.find(ob) != known_constants.end()) {
-				error(&tok, "Attempted assignment of constant variable.");
-			}
-			expr();
-			writeGlobalSet(arg);
-		} else {
-			writeGlobalRead(arg);
-		}
+		getter = OP_GETGLOB;
+		setter = OP_SETGLOB;
+		StringObject* ob = (StringObject*) currentChunk()->values->at(arg).val._obj;
+		isConst = (known_constants.find(ob) != known_constants.end());
+	}
+
+	InstCode op;
+	if (assignFlag && match(TOKEN_EQUAL)) {
+		if (isConst) error(&tok, "Attempted assignment of constant variable.");
+		expr();
+		writeConstant(setter, arg);
+	} else if (assignFlag && (op = inPlaceOperator())) {
+		if (isConst) error(&tok, "Attempted assignment of constant variable.");
+		writeConstant(getter, arg);
+		expr();
+		writeByte(op);
+		writeConstant(setter, arg);
+	} else {
+		writeConstant(getter, arg);
 	}
 }
 
@@ -394,7 +406,7 @@ size_t Parser::varName(const char* message, bool constant) {
 
 void Parser::varDefine(size_t glob) {
 	if (compiler->scope) return compiler->initialised();
-	writeGlobalDefine(glob);
+	writeConstant(OP_DEFGLOB, glob);
 }
 
 void Parser::fnDecl() {
@@ -428,11 +440,10 @@ void Parser::function(FunctionType fntype) {
 	FunctionObject* fn = endCompile();
 	compilers.pop_back();
 	compiler = compilers.back();
-	size_t cid = compiler->addConstant(Value(fn));
-	currentChunk()->writeOpVar(OP_CLOSURE, cid, current.line);
+	writeConstant(OP_CLOSURE, Value(fn));
 	for (int i = 0; i < fn->upvalueCount; i++) {
 		InstCode enc = (c.upvalues[i].local) ? 1 : 0;
-		currentChunk()->writeOpVar(enc, c.upvalues[i].index, current.line);
+		writeConstant(enc, c.upvalues[i].index);
 	}
 }
 
@@ -488,6 +499,15 @@ size_t Parser::identifierConstant() {
 size_t Parser::identifierConstant(Token* tok) {
 	Object* obj = StringObject::intern(tok->start, tok->start + tok->length);
 	return compiler->addConstant(Value(obj));
+}
+
+InstCode Parser::inPlaceOperator() {
+	if (match(TOKEN_PLUS_EQUAL)) return OP_ADD;
+	if (match(TOKEN_MINUS_EQUAL)) return OP_SUB;
+	if (match(TOKEN_STAR_EQUAL)) return OP_MUL;
+	if (match(TOKEN_SLASH_EQUAL)) return OP_DIV;
+	if (match(TOKEN_PERCENT_EQUAL)) return OP_MOD;
+	return 0;
 }
 
 void Parser::literal() {
@@ -580,40 +600,20 @@ void Parser::writeByte(InstCode byte, Args... bytes) {
 	writeByte(bytes...);
 }
 
+void Parser::writeConstant(InstCode op, size_t cid) {
+	currentChunk()->writeOpVar(op, cid, current.line);
+}
+
 void Parser::writeConstant(size_t cid) {
-	currentChunk()->writeOpVar(OP_CONSTANT, cid, current.line);
+	writeConstant(OP_CONSTANT, cid);
 }
 
 void Parser::writeConstant(Value v) {
 	writeConstant(compiler->addConstant(v));
 }
 
-void Parser::writeGlobalDefine(size_t cid) {
-	currentChunk()->writeOpVar(OP_DEFGLOB, cid, current.line);
-}
-
-void Parser::writeGlobalRead(size_t cid) {
-	currentChunk()->writeOpVar(OP_GETGLOB, cid, current.line);
-}
-
-void Parser::writeGlobalSet(size_t cid) {
-	currentChunk()->writeOpVar(OP_SETGLOB, cid, current.line);
-}
-
-void Parser::writeLocalRead(size_t cid) {
-	currentChunk()->writeOpVar(OP_GETLOCAL, cid, current.line);
-}
-
-void Parser::writeLocalSet(size_t cid) {
-	currentChunk()->writeOpVar(OP_SETLOCAL, cid, current.line);
-}
-
-void Parser::writeUpValueRead(size_t cid) {
-	currentChunk()->writeOpVar(OP_GETUPV, cid, current.line);
-}
-
-void Parser::writeUpValueSet(size_t cid) {
-	currentChunk()->writeOpVar(OP_SETUPV, cid, current.line);
+void Parser::writeConstant(InstCode op, Value v) {
+	writeConstant(op, compiler->addConstant(v));
 }
 
 size_t Parser::writeJump(OpCode inst) {
@@ -633,11 +633,7 @@ void Parser::patchJump(size_t offset) {
 	if (jump > BIRB_FIXED_OP_MAX) {
 		error("<E> Out of instruction memory.");
 	}
-	size_t _j = jump;
-	for (size_t i = offset-BIRB_FIXED_OP_SIZE; i < offset; i++) {
-		(*currentChunk()->code)[i] = (InstCode) _j&255;
-		_j >>= BIRB_INST_SIZE;
-	}
+	currentChunk()->patchOpFixed(offset-BIRB_FIXED_OP_SIZE, jump);
 }
 
 void Parser::errorCurrent(const char* message) {

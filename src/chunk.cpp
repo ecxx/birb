@@ -50,9 +50,19 @@ int Chunk::writeOpVar(size_t constant, size_t line) {
 }
 
 int Chunk::writeOpFixed(size_t constant, size_t line) {
-	if (constant = BIRB_FIXED_OP_MAX) return 1;
+	if (constant > BIRB_FIXED_OP_MAX) return 1;
 	for (int i = 0; i < BIRB_FIXED_OP_SIZE; i++) {
 		writeCode((InstCode) constant&255, line);
+		constant >>= BIRB_INST_SIZE;
+	}
+	return 0;
+}
+
+int Chunk::patchOpFixed(size_t offset, size_t constant) {
+	if (constant > BIRB_FIXED_OP_MAX) return 1;
+	if (code->size() < offset + BIRB_FIXED_OP_SIZE) return 1;
+	for (size_t i = offset; i < offset + BIRB_FIXED_OP_SIZE; i++) {
+		(*code)[i] = (InstCode) constant&255;
 		constant >>= BIRB_INST_SIZE;
 	}
 	return 0;

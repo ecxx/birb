@@ -23,11 +23,19 @@ typedef enum {
 
 	OP_NEGATE,
 	OP_LNOT,
+	OP_BNOT,
 
 	OP_ADD,
 	OP_SUB,
 	OP_MUL,
 	OP_DIV,
+	OP_MOD,
+
+	OP_BIN_AND,
+	OP_BIN_OR,
+	OP_BIN_XOR,
+	OP_LSHIFT,
+	OP_RSHIFT,
 
 	OP_EQUAL,
 	OP_LESS,
@@ -78,6 +86,8 @@ struct Chunk {
 
 	int writeOpVar(size_t constant, size_t line);
 	int writeOpFixed(size_t constant, size_t line);
+
+	int patchOpFixed(size_t offset, size_t constant);
 
 	size_t getLineNo(size_t offset);
 };

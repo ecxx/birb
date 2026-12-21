@@ -19,9 +19,9 @@ struct StringObject : public Object {
 	void printDef(FILE* fd) override;
 	void printVal(FILE* fd) override;
 
-	Object* opPlus(Object* other) override;
-	bool opGreater(Object* other) override;
-	bool opLess(Object* other) override;
+	Value opPlus(Value other) override;
+	Value opLess(Value other) override;
+	Value opGreater(Value other) override;
 };
 
 #endif

@@ -3,6 +3,8 @@
 
 #include "common.hpp"
 
+struct Value;
+
 typedef enum {
 	OBJ_ERROR,
 	OBJ_STRING,
@@ -26,13 +28,13 @@ struct Object {
 	virtual void printDef(FILE* fd);
 	virtual void printVal(FILE* fd);
 
-	virtual Object* opPlus(Object* other);
-	virtual Object* opMinus(Object* other);
-	virtual Object* opTimes(Object* other);
-	virtual Object* opDivide(Object* other);
-	virtual bool opEquals(Object* other);
-	virtual bool opGreater(Object* other);
-	virtual bool opLess(Object* other);
+	virtual Value opPlus(Value other);
+	virtual Value opMinus(Value other);
+	virtual Value opTimes(Value other);
+	virtual Value opDivide(Value other);
+	virtual Value opEquals(Value other);
+	virtual Value opGreater(Value other);
+	virtual Value opLess(Value other);
 
 };
 

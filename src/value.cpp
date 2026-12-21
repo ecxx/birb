@@ -72,13 +72,22 @@ bool Value::truthValue() {
 		case VALUE_DOUBLE:
 			return (val._flt != 0.0);
 		case VALUE_INT:
-			return (val._int != 0);
+			return (val._int != 0LL);
 		case VALUE_BOOL:
 			return (val._bool);
 		case VALUE_NIL:
 			return false;
 		default:
 			return true;
+	}
+}
+
+bool Value::isZero() {
+	switch (type) {
+		case VALUE_DOUBLE: return (val._flt == 0.0);
+		case VALUE_INT: return (val._flt == 0LL);
+		case VALUE_BOOL: return (!val._bool);
+		default: return false;
 	}
 }
 
@@ -129,11 +138,19 @@ Value Value::opMinus() {
 Value Value::opLogicNot() {
 	switch (type) {
 		case VALUE_DOUBLE: return Value(val._flt == 0.0);
-		case VALUE_INT: return Value(val._int == 0);
+		case VALUE_INT: return Value(val._int == 0LL);
 		case VALUE_BOOL: return Value(!val._bool);
 		case VALUE_NIL: return Value(true);
 		default:\
 			return ERROR_VALUE;\
+	}
+}
+
+Value Value::opBinaryNot() {
+	switch (type) {
+		case VALUE_INT: return Value(~(val._int));
+		case VALUE_BOOL: return Value(val._bool ? 0LL : 1LL);
+		default: return ERROR_VALUE;
 	}
 }
 
@@ -178,18 +195,9 @@ Value Value::fn(bool other) {\
 	}\
 }
 
-#define VALUE_BIN_OP_OBJECT(fn,op) \
-Value Value::fn(Object *other) {\
-	switch (type) {\
-		case VALUE_OBJECT:\
-			return Value((*val._obj).fn(other));\
-		default:\
-			return ERROR_VALUE;\
-	}\
-}
-
 #define VALUE_BIN_OP_CON(fn, op) \
 Value Value::fn(Value other) {\
+	if (type == VALUE_OBJECT) return (*val._obj).fn(other); \
 	switch (other.type) {\
 		case VALUE_DOUBLE:\
 			return fn(other.val._flt);\
@@ -202,13 +210,28 @@ Value Value::fn(Value other) {\
 		default:\
 			return ERROR_VALUE;\
 	}\
-}\
+}
+
+#define VALUE_BIN_OP_COERCE_INT(fn, op) \
+Value Value::fn(Value other) {\
+	long long self_, other_;\
+	switch (type) {\
+		case VALUE_INT: self_ = val._int; break;\
+		case VALUE_BOOL: self_ = val._bool ? 1LL : 0LL; break;\
+		default: return ERROR_VALUE;\
+	}\
+	switch (other.type) {\
+		case VALUE_INT: other_ = other.val._int; break;\
+		case VALUE_BOOL: other_ = other.val._bool ? 1LL : 0LL; break;\
+		default: return ERROR_VALUE;\
+	}\
+	return Value(self_ op other_);\
+}
 
 #define VALUE_BIN_OP(fn, op)\
 VALUE_BIN_OP_INT(fn, op)\
 VALUE_BIN_OP_FLT(fn, op)\
 VALUE_BIN_OP_BOOL(fn, op)\
-VALUE_BIN_OP_OBJECT(fn,op)\
 VALUE_BIN_OP_CON(fn, op)
 
 VALUE_BIN_OP(opPlus, +)
@@ -218,6 +241,13 @@ VALUE_BIN_OP(opDivide, /)
 VALUE_BIN_OP(opEquals, ==)
 VALUE_BIN_OP(opLess, <)
 VALUE_BIN_OP(opGreater, >)
+
+VALUE_BIN_OP_COERCE_INT(opRemainder, %)
+VALUE_BIN_OP_COERCE_INT(opBinaryAnd, &)
+VALUE_BIN_OP_COERCE_INT(opBinaryOr, |)
+VALUE_BIN_OP_COERCE_INT(opBinaryXor, ^)
+VALUE_BIN_OP_COERCE_INT(opLShift, <<)
+VALUE_BIN_OP_COERCE_INT(opRShift, >>)
 
 #undef VALUE_BIN_OP_INT
 #undef VALUE_BIN_OP_FLT

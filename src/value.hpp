@@ -34,6 +34,7 @@ struct Value {
 	void printVal(FILE* fd = stdout);
 
 	bool truthValue();
+	bool isZero();
 	bool operator==(Value other);
 	bool operator==(const Value& other) const;
 
@@ -41,12 +42,12 @@ struct Value {
 
 	Value opMinus();
 	Value opLogicNot();
+	Value opBinaryNot();
 
 #define BINARY_OP_HEADERS(f)\
 	Value f(long long other);\
 	Value f(double other);\
 	Value f(bool other);\
-	Value f(Object *other);\
 	Value f(Value other);
 
 	BINARY_OP_HEADERS(opPlus)
@@ -56,6 +57,13 @@ struct Value {
 	BINARY_OP_HEADERS(opEquals)
 	BINARY_OP_HEADERS(opLess)
 	BINARY_OP_HEADERS(opGreater)
+	Value opRemainder(Value other);
+
+	Value opBinaryAnd(Value other);
+	Value opBinaryOr(Value other);
+	Value opBinaryXor(Value other);
+	Value opLShift(Value other);
+	Value opRShift(Value other);
 
 };
 

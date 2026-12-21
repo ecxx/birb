@@ -85,6 +85,8 @@ struct Parser {
 	size_t identifierConstant();
 	size_t identifierConstant(Token* tok);
 
+	InstCode inPlaceOperator();
+
 	void literal();
 	void integer();
 	void decimal();
@@ -105,14 +107,10 @@ struct Parser {
 	void writeByte(InstCode byte, Args... bytes);
 
 	void writeConstant(size_t cid);
+	void writeConstant(InstCode op, size_t cid);
+
 	void writeConstant(Value v);
-	void writeGlobalDefine(size_t cid);
-	void writeGlobalRead(size_t cid);
-	void writeGlobalSet(size_t cid);
-	void writeLocalRead(size_t cid);
-	void writeLocalSet(size_t cid);
-	void writeUpValueRead(size_t cid);
-	void writeUpValueSet(size_t cid);
+	void writeConstant(InstCode op, Value v);
 
 	size_t writeJump(OpCode inst);
 	size_t writeJump(OpCode inst, size_t target);

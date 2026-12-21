@@ -1,4 +1,5 @@
 #include "object.hpp"
+#include "value.hpp"
 
 std::set<Object*> Object::newObjects = std::set<Object*>();
 
@@ -30,10 +31,19 @@ void Object::printVal(FILE* fd = stdout) {
 	printDef(fd);
 }
 
-Object* Object::opPlus(Object* other) { return new Object(OBJ_ERROR); };
-Object* Object::opMinus(Object* other) { return new Object(OBJ_ERROR); };
-Object* Object::opTimes(Object* other) { return new Object(OBJ_ERROR); };
-Object* Object::opDivide(Object* other) { return new Object(OBJ_ERROR); };
-bool Object::opEquals(Object* other) { return this == other; };
-bool Object::opLess(Object* other) { return this < other; };
-bool Object::opGreater(Object* other) { return this > other; };
+Value Object::opPlus(Value other) { return ERROR_VALUE; };
+Value Object::opMinus(Value other) { return ERROR_VALUE; };
+Value Object::opTimes(Value other) { return ERROR_VALUE; };
+Value Object::opDivide(Value other) { return ERROR_VALUE; };
+Value Object::opEquals(Value other) { 
+	if (other.type != VALUE_OBJECT) return ERROR_VALUE;
+	return this == other.val._obj; 
+};
+Value Object::opLess(Value other) { 
+	if (other.type != VALUE_OBJECT) return ERROR_VALUE;
+	return this < other.val._obj; 
+};
+Value Object::opGreater(Value other) {
+	if (other.type != VALUE_OBJECT) return ERROR_VALUE;
+	return this > other.val._obj; 
+};

@@ -32,6 +32,8 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 			return debugInstSimple("OP_NEGATE", offset);
 		case OP_LNOT:
 			return debugInstSimple("OP_LNOT", offset);
+		case OP_BNOT:
+			return debugInstSimple("OP_BNOT", offset);
 		case OP_ADD:
 			return debugInstSimple("OP_ADD", offset);
 		case OP_SUB:
@@ -40,6 +42,18 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 			return debugInstSimple("OP_MUL", offset);
 		case OP_DIV:
 			return debugInstSimple("OP_DIV", offset);
+		case OP_MOD:
+			return debugInstSimple("OP_MOD", offset);
+		case OP_BIN_AND:
+			return debugInstSimple("OP_BIN_AND", offset);
+		case OP_BIN_OR:
+			return debugInstSimple("OP_BIN_OR", offset);
+		case OP_BIN_XOR:
+			return debugInstSimple("OP_BIN_XOR", offset);
+		case OP_LSHIFT:
+			return debugInstSimple("OP_LSHIFT", offset);
+		case OP_RSHIFT:
+			return debugInstSimple("OP_RSHIFT", offset);
 		case OP_EQUAL:
 			return debugInstSimple("OP_EQUAL", offset);
 		case OP_LESS:
