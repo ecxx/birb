@@ -62,30 +62,6 @@ void Value::printVal(FILE* fd) {
 	}
 }
 
-bool Value::truthValue() {
-	switch (type) {
-		case VALUE_DOUBLE:
-			return (val._flt != 0.0);
-		case VALUE_INT:
-			return (val._int != 0LL);
-		case VALUE_BOOL:
-			return (val._bool);
-		case VALUE_NIL:
-			return false;
-		default:
-			return true;
-	}
-}
-
-bool Value::isZero() {
-	switch (type) {
-		case VALUE_DOUBLE: return (val._flt == 0.0);
-		case VALUE_INT: return (val._flt == 0LL);
-		case VALUE_BOOL: return (!val._bool);
-		default: return false;
-	}
-}
-
 bool Value::operator==(Value other) {
 	if (type != other.type) return false;
 	switch (type) {
@@ -107,6 +83,42 @@ bool Value::operator==(const Value& other) const {
 		case VALUE_NIL: return true;
 		case VALUE_OBJECT: return val._obj == other.val._obj;
 		default: return false;
+	}
+}
+
+bool Value::truthValue() {
+	switch (type) {
+		case VALUE_DOUBLE:
+			return (val._flt != 0.0);
+		case VALUE_INT:
+			return (val._int != 0LL);
+		case VALUE_BOOL:
+			return (val._bool);
+		case VALUE_NIL:
+			return false;
+		default:
+			return true;
+	}
+}
+
+bool Value::isZero() {
+	switch (type) {
+		case VALUE_INT: return (val._int == 0LL);
+		case VALUE_DOUBLE: return (val._flt == 0.0);
+		case VALUE_BOOL: return (!val._bool);
+		default: return false;
+	}
+}
+
+bool Value::isIntegral() {
+	return type == VALUE_INT || type == VALUE_BOOL;
+}
+
+long long Value::integerValue() {
+	switch (type) {
+		case VALUE_INT: return val._int; break;
+		case VALUE_BOOL: return val._bool ? 1LL : 0LL; break;
+		default: return 0;
 	}
 }
 
@@ -200,27 +212,15 @@ Value Value::fn(Value other) {\
 			return fn(other.val._int);\
 		case VALUE_BOOL:\
 			return fn(other.val._bool);\
-		case VALUE_OBJECT:\
-			return fn(other.val._obj);\
 		default:\
 			return ERROR_VALUE;\
 	}\
 }
 
 #define VALUE_BIN_OP_COERCE_INT(fn, op) \
-Value Value::fn(Value other) {\
-	long long self_, other_;\
-	switch (type) {\
-		case VALUE_INT: self_ = val._int; break;\
-		case VALUE_BOOL: self_ = val._bool ? 1LL : 0LL; break;\
-		default: return ERROR_VALUE;\
-	}\
-	switch (other.type) {\
-		case VALUE_INT: other_ = other.val._int; break;\
-		case VALUE_BOOL: other_ = other.val._bool ? 1LL : 0LL; break;\
-		default: return ERROR_VALUE;\
-	}\
-	return Value(self_ op other_);\
+Value Value::fn(Value va) {\
+	long long self = integerValue(), other = va.integerValue();\
+	return Value(self op other);\
 }
 
 #define VALUE_BIN_OP(fn, op)\
@@ -237,7 +237,12 @@ VALUE_BIN_OP(opEquals, ==)
 VALUE_BIN_OP(opLess, <)
 VALUE_BIN_OP(opGreater, >)
 
-VALUE_BIN_OP_COERCE_INT(opRemainder, %)
+Value Value::opRemainder(Value va) {
+	long long self = integerValue(), other = va.integerValue();
+	if (other == -1) return Value(0LL);
+	return Value(self % other);
+}
+
 VALUE_BIN_OP_COERCE_INT(opBinaryAnd, &)
 VALUE_BIN_OP_COERCE_INT(opBinaryOr, |)
 VALUE_BIN_OP_COERCE_INT(opBinaryXor, ^)
@@ -246,7 +251,10 @@ VALUE_BIN_OP_COERCE_INT(opRShift, >>)
 
 #undef VALUE_BIN_OP_INT
 #undef VALUE_BIN_OP_FLT
+#undef VALUE_BIN_OP_BOOL
+#undef VALUE_BIN_OP_CON
 #undef VALUE_BIN_OP
+#undef VALUE_BIN_OP_COERCE_INT
 
 size_t std::hash<Value>::operator()(const Value& v) const noexcept {
 	return v.hash();

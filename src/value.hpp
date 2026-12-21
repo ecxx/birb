@@ -33,10 +33,13 @@ struct Value {
 	void printDef(FILE* fd = stdout);
 	void printVal(FILE* fd = stdout);
 
-	bool truthValue();
-	bool isZero();
 	bool operator==(Value other);
 	bool operator==(const Value& other) const;
+
+	bool truthValue();
+	bool isZero();
+	bool isIntegral();
+	long long integerValue();
 
 	size_t hash() const;
 
@@ -64,6 +67,8 @@ struct Value {
 	Value opBinaryXor(Value other);
 	Value opLShift(Value other);
 	Value opRShift(Value other);
+
+#undef BINARY_OP_HEADERS
 
 };
 

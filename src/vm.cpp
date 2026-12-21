@@ -284,7 +284,17 @@ InterpretResult BirbVM::interpret() {
 	} while (false)
 
 #define VM_ZEROGUARD \
-	if (stackTop().isZero()) EXIT_WITH_ERROR("Division by Zero");
+	do { \
+		Value b = stackTop(), a = stack->at(stack->size() - 2); \
+		if (a.isIntegral() && b.isIntegral() && b.isZero()) \
+			EXIT_WITH_ERROR("Division by Zero"); \
+	} while (false)
+
+#define VM_SHIFTGUARD \
+	do { \
+		long long va = stackTop().integerValue(); \
+		if (va < 0 || va > 63) EXIT_WITH_ERROR("Illegal Shift Value"); \
+	} while (false)
 
 #define VM_BIN_OP(op) \
 	do { \
@@ -336,8 +346,8 @@ InterpretResult BirbVM::interpret() {
 			case OP_BIN_AND: VM_BIN_OP(opBinaryAnd); break;
 			case OP_BIN_OR: VM_BIN_OP(opBinaryOr); break;
 			case OP_BIN_XOR: VM_BIN_OP(opBinaryXor); break;
-			case OP_LSHIFT: VM_BIN_OP(opLShift); break;
-			case OP_RSHIFT: VM_BIN_OP(opRShift); break;
+			case OP_LSHIFT: VM_SHIFTGUARD; VM_BIN_OP(opLShift); break;
+			case OP_RSHIFT: VM_SHIFTGUARD; VM_BIN_OP(opRShift); break;
 			case OP_EQUAL: VM_BIN_OP(opEquals); break;
 			case OP_LESS: VM_BIN_OP(opLess); break;
 			case OP_GREATER: VM_BIN_OP(opGreater); break;
