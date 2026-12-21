@@ -23,13 +23,8 @@ Value::Value(bool b) {
 }
 
 Value::Value(Object* o) {
-	if (o->type == OBJ_ERROR) {
-		type = VALUE_ERROR;
-		delete o;
-	} else {
-		type = VALUE_OBJECT;
-		val._obj = o;
-	}
+	type = VALUE_OBJECT;
+	val._obj = o;
 }
 
 Value::Value(Value* v) {
