@@ -163,7 +163,7 @@ UpvalueObject* BirbVM::captureUpvalue(size_t stackSlot) {
 void BirbVM::closeUpvalue(size_t stackSlot) {
 	if (upvalues.find(stackSlot) != upvalues.end()) {
 		UpvalueObject* uv = upvalues[stackSlot];
-		uv->value = new Value(stack->at(uv->stackSlot));
+		uv->close(stack->at(uv->stackSlot));
 		upvalues.erase(stackSlot);
 	}
 }
@@ -172,7 +172,7 @@ void BirbVM::closeUpvaluesAbove(size_t minimum) {
 	std::vector<size_t> toErase;
 	std::map<size_t, UpvalueObject*>::reverse_iterator rit = upvalues.rbegin();
 	while (rit != upvalues.rend() && (*rit).first >= minimum) {
-		(*rit).second->value = new Value(stack->at((*rit).second->stackSlot));
+		(*rit).second->close(stack->at((*rit).second->stackSlot));
 		toErase.push_back((*rit).first);
 		rit++;
 	}

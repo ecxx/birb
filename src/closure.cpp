@@ -4,8 +4,9 @@ UpvalueObject::UpvalueObject(size_t slot) : Object(OBJ_UPVALUE) {
 	stackSlot = slot;
 }
 
-UpvalueObject::~UpvalueObject() {
-	if (value != nullptr) delete value;
+void UpvalueObject::close(Value v) {
+	internal = v;
+	value = &internal;
 }
 
 ClosureObject::ClosureObject(FunctionObject* fn) : Object(OBJ_CLOSURE) {

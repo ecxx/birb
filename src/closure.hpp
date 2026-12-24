@@ -7,9 +7,11 @@
 struct UpvalueObject : public Object {
 	size_t stackSlot = 0;
 	Value* value = nullptr;
+	Value internal = ERROR_VALUE;
 
 	UpvalueObject(size_t stackSlot);
-	~UpvalueObject();
+
+	void close(Value v);
 };
 
 struct ClosureObject : public Object {
