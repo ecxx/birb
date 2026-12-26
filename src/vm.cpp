@@ -6,7 +6,6 @@
 // allocator and deallocator
 BirbVM::BirbVM() {
 	frames.reserve(BIRB_VM_FRAME_INI);
-	stack = new std::vector<Value>();
 	parser = new Parser();
 	gc = new GC(this, &Object::objects);
 
@@ -14,7 +13,6 @@ BirbVM::BirbVM() {
 }
 
 BirbVM::~BirbVM() {
-	delete stack;
 	delete parser;
 	delete gc;
 }
@@ -22,7 +20,7 @@ BirbVM::~BirbVM() {
 // helper functions
 InstCode BirbVM::nextByte() {
 	Frame *f = &frames.back();
-	if (f->ip==f->closure->function->chunk->code->end()) {
+	if (f->ip==f->closure->function->chunk.code.end()) {
 		return OP_EOCHUNK;
 	}
 	return (*(f->ip++));
@@ -49,7 +47,7 @@ size_t BirbVM::readFixedOp() {
 
 Value BirbVM::readConstant() {
 	Frame *f = &frames.back();
-	return f->closure->function->chunk->values->at(readVarOp());
+	return f->closure->function->chunk.values[readVarOp()];
 }
 
 void BirbVM::ipInc(size_t count) {
@@ -63,21 +61,21 @@ void BirbVM::ipDec(size_t count) {
 }
 
 void BirbVM::stackPush(Value v) {
-	stack->push_back(v);
+	stack.push_back(v);
 }
 
 Value BirbVM::stackPop() {
-	Value v = stack->back();
-	stack->pop_back();
+	Value v = stack.back();
+	stack.pop_back();
 	return v;
 }
 
 Value BirbVM::stackTop() {
-	return stack->back();
+	return stack.back();
 }
 
 bool BirbVM::stackEmpty() {
-	return stack->empty();
+	return stack.empty();
 }
 
 void BirbVM::defineGlobal(Value glob) {
@@ -119,12 +117,12 @@ InterpretResult BirbVM::setGlobal(Value glob) {
 
 void BirbVM::readLocal(size_t loc) {
 	Frame *f = &frames.back();
-	stackPush(stack->at(f->slots + loc));
+	stackPush(stack.at(f->slots + loc));
 };
 
 void BirbVM::setLocal(size_t loc) {
 	Frame *f = &frames.back();
-	(*stack)[f->slots + loc] = stackTop();
+	stack[f->slots + loc] = stackTop();
 };
 
 void BirbVM::readUpvalue(size_t loc) {
@@ -133,7 +131,7 @@ void BirbVM::readUpvalue(size_t loc) {
 	if (u->value != nullptr) {
 		stackPush(*u->value);
 	} else {
-		stackPush(stack->at(u->stackSlot));
+		stackPush(stack.at(u->stackSlot));
 	}
 };
 
@@ -143,7 +141,7 @@ void BirbVM::setUpvalue(size_t loc) {
 	if (u->value != nullptr) {
 		*u->value = stackTop();
 	} else {
-		(*stack)[u->stackSlot] = stackTop();
+		stack[u->stackSlot] = stackTop();
 	}
 };
 
@@ -158,7 +156,7 @@ UpvalueObject* BirbVM::captureUpvalue(size_t stackSlot) {
 void BirbVM::closeUpvalue(size_t stackSlot) {
 	if (upvalues.find(stackSlot) != upvalues.end()) {
 		UpvalueObject* uv = upvalues[stackSlot];
-		uv->close(stack->at(uv->stackSlot));
+		uv->close(stack.at(uv->stackSlot));
 		upvalues.erase(stackSlot);
 	}
 }
@@ -167,7 +165,7 @@ void BirbVM::closeUpvaluesAbove(size_t minimum) {
 	std::vector<size_t> toErase;
 	std::map<size_t, UpvalueObject*>::reverse_iterator rit = upvalues.rbegin();
 	while (rit != upvalues.rend() && (*rit).first >= minimum) {
-		(*rit).second->close(stack->at((*rit).second->stackSlot));
+		(*rit).second->close(stack.at((*rit).second->stackSlot));
 		toErase.push_back((*rit).first);
 		rit++;
 	}
@@ -190,7 +188,7 @@ InterpretResult BirbVM::call(ClosureObject* cl, int argc) {
 		runtimeError("Stack Overflow.");
 		return INTERPRET_RUNTIME_ERROR;
 	}
-	frames.push_back({cl, fn->chunk->code->begin(), stack->size()-argc-1});
+	frames.push_back({cl, fn->chunk.code.begin(), stack.size()-argc-1});
 	return INTERPRET_OK;
 }
 
@@ -204,10 +202,10 @@ InterpretResult BirbVM::callNative(NativeObject* fn, int argc) {
 				fn->arity, argc);
 		}
 	}
-	size_t callee = stack->size() - argc - 1;
+	size_t callee = stack.size() - argc - 1;
 	if (!fn->function(this, argc, fn->userdata)) return INTERPRET_RUNTIME_ERROR;
 	Value result = stackPop();
-	stack->resize(callee);
+	stack.resize(callee);
 	stackPush(result);
 	return INTERPRET_OK;
 }
@@ -241,17 +239,17 @@ InterpretResult BirbVM::tail(ClosureObject* cl, int argc) {
 
 	Frame *f = &frames.back();
 	size_t slot = f->slots;
-	size_t newslot = stack->size()-argc-1;
+	size_t newslot = stack.size()-argc-1;
 
 	closeUpvaluesAbove(f->slots);
 
 	for (int i = 0; i <= argc; i++) {
-		(*stack)[slot+i] = (*stack)[newslot+i];
+		stack[slot+i] = stack[newslot+i];
 	}
-	while (stack->size() > f->slots+argc+1) stack->pop_back();
+	while (stack.size() > f->slots+argc+1) stack.pop_back();
 	
 	f->closure = cl;
-	f->ip = fn->chunk->code->begin();
+	f->ip = fn->chunk.code.begin();
 
 	return INTERPRET_OK;
 }
@@ -280,7 +278,7 @@ InterpretResult BirbVM::interpret() {
 
 #define VM_ZEROGUARD \
 	do { \
-		Value b = stackTop(), a = stack->at(stack->size() - 2); \
+		Value b = stackTop(), a = stack.at(stack.size() - 2); \
 		if (a.isIntegral() && b.isIntegral() && b.isZero()) \
 			EXIT_WITH_ERROR("Division by Zero"); \
 	} while (false)
@@ -312,9 +310,9 @@ InterpretResult BirbVM::interpret() {
 
 #ifdef DEBUG_TRACE_EXECUTION
 		Frame *f = &frames.back();
-		debugInst(f->closure->function->chunk, (size_t)(f->ip - f->closure->function->chunk->code->begin()));
+		debugInst(&f->closure->function->chunk, (size_t)(f->ip - f->closure->function->chunk.code.begin()));
 		fprintf(stderr, "ST -> ");
-		for (Value v : *stack) {
+		for (Value v : stack) {
 			v.printDef(stderr);
 			fprintf(stderr, "; ");
 		}
@@ -396,13 +394,13 @@ InterpretResult BirbVM::interpret() {
 				break;
 			case OP_CALL:
 				jump = nextByte();
-				val = stack->at(stack->size() - 1 - jump);
+				val = stack.at(stack.size() - 1 - jump);
 				res = callVal(val, jump);
 				if (res != INTERPRET_OK) return res;
 				break;
 			case OP_TAIL:
 				jump = nextByte();
-				val = stack->at(stack->size() - 1 - jump);
+				val = stack.at(stack.size() - 1 - jump);
 				res = tailVal(val, jump);
 				if (res != INTERPRET_OK) return res;
 				break;
@@ -422,7 +420,7 @@ InterpretResult BirbVM::interpret() {
 				break;
 			}
 			case OP_CLOSE_UPVALUE:
-				closeUpvalue(stack->size()-1);
+				closeUpvalue(stack.size()-1);
 				stackPop();
 				break;
 			case OP_CLASS: {
@@ -439,7 +437,7 @@ InterpretResult BirbVM::interpret() {
 					return INTERPRET_OK;
 				}
 				closeUpvaluesAbove(frames.back().slots);
-				while (stack->size() > frames.back().slots) stackPop();
+				while (stack.size() > frames.back().slots) stackPop();
 				stackPush(val);
 				frames.pop_back();
 				break;
@@ -461,16 +459,16 @@ InterpretResult BirbVM::interpret(std::string source) {
 
 	frames.push_back({
 		closure,
-		result->chunk->code->begin(),
-		stack->size()
+		result->chunk.code.begin(),
+		stack.size()
 	});
 	stackPush(Value((Object*)result));
 
 #ifdef DEBUG_TRACE_COMPILE
 	fprintf(stderr, "-- Chunk Code --\n");
-	debugChunkCode(result->chunk);
+	debugChunkCode(&result->chunk);
 	fprintf(stderr, "\n-- Chunk Values --\n");
-	debugChunkValues(result->chunk);
+	debugChunkValues(&result->chunk);
 	fprintf(stderr, "\n\n");
 #endif
 
@@ -488,8 +486,8 @@ void BirbVM::runtimeError(const char* format, ...) {
 
 	for (Frame fi : frames) {
 		FunctionObject* func = fi.closure->function;
-		size_t instruction = fi.ip - func->chunk->code->begin() - 1;
-		size_t line = func->chunk->getLineNo(instruction);
+		size_t instruction = fi.ip - func->chunk.code.begin() - 1;
+		size_t line = func->chunk.getLineNo(instruction);
 
 		fprintf(stderr, "[Line %zu] in ", line);
 		if (func->type == FNTYPE_SCRIPT) {

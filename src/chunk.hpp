@@ -73,12 +73,9 @@ typedef enum {
 } OpCode;
 
 struct Chunk {
-	std::vector<InstCode> *code;
-	std::vector<Value> *values;
-	std::vector<std::pair<size_t, size_t> > *lines;
-
-	Chunk();
-	~Chunk();
+	std::vector<InstCode> code;
+	std::vector<Value> values;
+	std::vector<std::pair<size_t, size_t> > lines;
 
 	void endCompile();
 

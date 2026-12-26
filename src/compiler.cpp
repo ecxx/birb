@@ -73,7 +73,7 @@ size_t Compiler::findLocal(Token tok) {
 			return std::distance(it, locals.rend()) - 1;
 		}
 	}
-	return -1;
+	return SZ_NOTFOUND;
 }
 
 bool Compiler::localIsConstant(size_t local) {
@@ -104,7 +104,7 @@ bool Compiler::upvalueIsConstant(size_t local) {
 
 size_t Compiler::addConstant(Value value) {
 	if (value_table.find(value) == value_table.end()) {
-		size_t val = function->chunk->addConstant(value);
+		size_t val = function->chunk.addConstant(value);
 		if (val > BIRB_VAR_OP_MAX) {
 			parser->error("Too many chunk constants.");
 			return 0;

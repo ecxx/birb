@@ -258,7 +258,7 @@ void Parser::ifStmt() {
 }
 
 void Parser::whileStmt() {
-	size_t loopStart = currentChunk()->code->size();
+	size_t loopStart = currentChunk()->code.size();
 	consume(TOKEN_LT_PEREN, "Expect '(' after while.");
 	expr();
 	consume(TOKEN_RT_PEREN, "Expect ')' after condition.");
@@ -283,19 +283,19 @@ void Parser::forStmt() {
 	} else {
 		expr();
 	}
-	size_t loopStart = currentChunk()->code->size();
+	size_t loopStart = currentChunk()->code.size();
 	if (match(TOKEN_SEMICOLON)) {
 		writeByte(OP_TRUE);
 	} else {
 		expr();
 		consume(TOKEN_SEMICOLON, "Expect ';' after loop condition.");
 	}
-	size_t loopExit = currentChunk()->code->size();
+	size_t loopExit = currentChunk()->code.size();
 	size_t e_jmp = writeJump(OP_J_FALSE);
 	writeByte(OP_POP);
 	if (!match(TOKEN_RT_PEREN)) {
 		size_t bodyJump = writeJump(OP_JMP);
-		size_t incrementStart = currentChunk()->code->size();
+		size_t incrementStart = currentChunk()->code.size();
 		expr();
 		writeByte(OP_POP);
 		consume(TOKEN_RT_PEREN, "Expect ')' after for clause.");
@@ -344,11 +344,11 @@ void Parser::varGet(Token tok) {
 	OpCode getter, setter;
 	bool isConst;
 	
-	if (arg != (size_t)-1) {
+	if (arg != SZ_NOTFOUND) {
 		getter = OP_GETLOCAL;
 		setter = OP_SETLOCAL;
 		isConst = compiler->localIsConstant(arg);
-	} else if ((arg = findUpvalue(tok)) != -1) {
+	} else if ((arg = findUpvalue(tok)) != SZ_NOTFOUND) {
 		getter = OP_GETUPV;
 		setter = OP_SETUPV;
 		isConst = compiler->upvalueIsConstant(arg);
@@ -356,7 +356,7 @@ void Parser::varGet(Token tok) {
 		arg = identifierConstant(&tok);
 		getter = OP_GETGLOB;
 		setter = OP_SETGLOB;
-		StringObject* ob = (StringObject*) currentChunk()->values->at(arg).val._obj;
+		StringObject* ob = (StringObject*) currentChunk()->values[arg].val._obj;
 		isConst = (known_constants.find(ob) != known_constants.end());
 	}
 
@@ -405,7 +405,7 @@ size_t Parser::varName(const char* message, bool constant) {
 		return 0;
 	} else {
 		size_t iden = identifierConstant();
-		StringObject* ob = (StringObject*) currentChunk()->values->at(iden).val._obj;
+		StringObject* ob = (StringObject*) currentChunk()->values[iden].val._obj;
 		if (known_constants.find(ob) != known_constants.end()) {
 			error("Redeclaration of constant variable.");
 		}
@@ -464,7 +464,7 @@ size_t Parser::clsName(const char* message, bool constant) {
 		compiler->addLocal(previous, constant);
 		return iden;
 	} else {
-		StringObject* ob = (StringObject*) currentChunk()->values->at(iden).val._obj;
+		StringObject* ob = (StringObject*) currentChunk()->values[iden].val._obj;
 		if (known_constants.find(ob) != known_constants.end()) {
 			error("Redeclaration of constant variable.");
 		}
@@ -485,7 +485,7 @@ void Parser::clsDecl(bool constant) {
 
 void Parser::call() {
 	uint8_t argc = args();
-	compiler->lastCall = currentChunk()->code->size();
+	compiler->lastCall = currentChunk()->code.size();
 	writeByte(OP_CALL, argc);
 }
 
@@ -519,11 +519,11 @@ void Parser::tailStmt() {
 		return error("Tail-out statement invalid in main script.");
 
 	parsePrecedence(PREC_MEMBER);
-	size_t loc = currentChunk()->code->size() - 2;
-	if (currentChunk()->code->size() < 2 || compiler->lastCall != loc) {
+	size_t loc = currentChunk()->code.size() - 2;
+	if (currentChunk()->code.size() < 2 || compiler->lastCall != loc) {
 		error("Invalid tail-out expression.");
 	}
-	(*currentChunk()->code)[loc] = OP_TAIL;
+	currentChunk()->code[loc] = OP_TAIL;
 	consume(TOKEN_SEMICOLON, "Expected ';' after return call");
 	writeByte(OP_RETURN);
 }
@@ -604,26 +604,26 @@ size_t Parser::findUpvalue(Token tok) {
 }
 
 size_t Parser::findUpvalue(Token tok, size_t index) {
-	if (index==0) return -1;
+	if (index==0) return SZ_NOTFOUND;
 
 	size_t loc = compilers[index-1]->findLocal(tok);
-	if (loc != (size_t)-1) {
+	if (loc != SZ_NOTFOUND) {
 		bool constant = compilers[index-1]->localIsConstant(loc);
 		compilers[index-1]->locals[loc].captured = true;
 		return compilers[index]->addUpvalue(loc, true, constant);
 	}
 
 	size_t upv = findUpvalue(tok, index-1);
-	if (upv != (size_t)-1) {
+	if (upv != SZ_NOTFOUND) {
 		bool constant = compilers[index-1]->upvalueIsConstant(upv);
 		return compilers[index]->addUpvalue(upv, false, constant);
 	}
 
-	return -1;
+	return SZ_NOTFOUND;
 }
 
 Chunk* Parser::currentChunk() {
-	return compiler->function->chunk;
+	return &compiler->function->chunk;
 }
 
 void Parser::writeByte(InstCode byte) {
@@ -654,18 +654,18 @@ void Parser::writeConstant(InstCode op, Value v) {
 
 size_t Parser::writeJump(OpCode inst) {
 	currentChunk()->writeOpFixed(inst, 0, current.line);
-	return currentChunk()->code->size();
+	return currentChunk()->code.size();
 }
 
 size_t Parser::writeJump(OpCode inst, size_t target) {
-	size_t offset = currentChunk()->code->size() - target + 1 + BIRB_FIXED_OP_SIZE;
+	size_t offset = currentChunk()->code.size() - target + 1 + BIRB_FIXED_OP_SIZE;
 	int result = currentChunk()->writeOpFixed(inst, offset, current.line);
 	if (result != 0) error("<E> Out of instruction memory.");
-	return currentChunk()->code->size();
+	return currentChunk()->code.size();
 }
 
 void Parser::patchJump(size_t offset) {
-	size_t jump = currentChunk()->code->size() - offset;
+	size_t jump = currentChunk()->code.size() - offset;
 	if (jump > BIRB_FIXED_OP_MAX) {
 		error("<E> Out of instruction memory.");
 	}

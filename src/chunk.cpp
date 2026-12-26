@@ -1,31 +1,19 @@
 #include "chunk.hpp"
 
-Chunk::Chunk() {
-	code = new std::vector<InstCode>();
-	lines = new std::vector<std::pair<size_t, size_t> >();
-	values = new std::vector<Value>();
-}
-
-Chunk::~Chunk() {
-	delete code;
-	delete lines;
-	delete values;
-}
-
 void Chunk::endCompile() {
 }
 
 size_t Chunk::writeCode(InstCode instcode, size_t line) {
-	if (lines->empty() || lines->back().second != line) {
-		lines->emplace_back(code->size(), line);
+	if (lines.empty() || lines.back().second != line) {
+		lines.emplace_back(code.size(), line);
 	}
-	code->push_back(instcode);
-	return (code->size()-1);
+	code.push_back(instcode);
+	return (code.size()-1);
 }
 
 size_t Chunk::addConstant(Value value) {
-	values->push_back(value);
-	return values->size()-1;
+	values.push_back(value);
+	return values.size()-1;
 }
 
 int Chunk::writeOpVar(InstCode code, size_t constant, size_t line) {
@@ -60,14 +48,14 @@ int Chunk::writeOpFixed(size_t constant, size_t line) {
 
 int Chunk::patchOpFixed(size_t offset, size_t constant) {
 	if (constant > BIRB_FIXED_OP_MAX) return 1;
-	if (code->size() < offset + BIRB_FIXED_OP_SIZE) return 1;
+	if (code.size() < offset + BIRB_FIXED_OP_SIZE) return 1;
 	for (size_t i = offset; i < offset + BIRB_FIXED_OP_SIZE; i++) {
-		(*code)[i] = (InstCode) constant&255;
+		code[i] = (InstCode) constant&255;
 		constant >>= BIRB_INST_SIZE;
 	}
 	return 0;
 }
 
 size_t Chunk::getLineNo(size_t offset) {
-	return (std::lower_bound(lines->begin(), lines->end(), std::pair<size_t,size_t>(offset+1, 0)) - 1)->second;
+	return (std::lower_bound(lines.begin(), lines.end(), std::pair<size_t,size_t>(offset+1, 0)) - 1)->second;
 }

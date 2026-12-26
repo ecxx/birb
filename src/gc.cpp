@@ -24,7 +24,7 @@ void GC::collect() {
 }
 
 void GC::markRoots() {
-	for (Value va : *(vm->stack)) mark(va);
+	for (Value va : vm->stack) mark(va);
 	for (auto &[name, val] : vm->globals) {
 		mark(name);
 		mark(val);

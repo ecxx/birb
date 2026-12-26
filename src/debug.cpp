@@ -4,13 +4,13 @@
 #include "function.hpp"
 
 void debugChunkCode(Chunk* chunk) {
-	for (size_t offset = 0; offset < chunk->code->size();) {
+	for (size_t offset = 0; offset < chunk->code.size();) {
 		offset = debugInst(chunk, offset);
 	}
 }
 
 size_t debugInst(Chunk* chunk, size_t offset) {
-	InstCode inst = chunk->code->at(offset);
+	InstCode inst = chunk->code[offset];
 	size_t lineNo = chunk->getLineNo(offset);
 
 	if (offset > 0 && lineNo == chunk->getLineNo(offset-1)) {
@@ -117,12 +117,12 @@ size_t debugInstConstant(const char* name, Chunk* chunk, size_t offset) {
 	size_t constant = 0;
 	int i = 0;
 	while (true) {
-		size_t code = chunk->code->at(++offset);
+		size_t code = chunk->code[++offset];
 		constant ^= (code&127) << (7 * i++);
 		if ((code&128) == 0) break;
 	}
 	fprintf(stderr, "%-16s %6zX: ", name, constant);
-	chunk->values->at(constant).printDef(stderr);
+	chunk->values[constant].printDef(stderr);
 	fprintf(stderr, "\n");
 	return ++offset;
 
@@ -132,11 +132,11 @@ size_t debugInstJump(const char* name, Chunk* chunk, size_t offset) {
 
 	size_t jump = 0;
 	for (int i = 0; i < BIRB_FIXED_OP_SIZE; i++) {
-		jump ^= (((size_t)(chunk->code->at(offset+1+i))) << (i * BIRB_INST_SIZE));
+		jump ^= (((size_t)(chunk->code[offset+i+1])) << (i * BIRB_INST_SIZE));
 	}
 
 	size_t jumpto = 0;
-	switch (chunk->code->at(offset)) {
+	switch (chunk->code[offset]) {
 		case OP_J_NEG:
 			jumpto = offset - jump + 4;
 			break;
@@ -152,7 +152,7 @@ size_t debugInstJump(const char* name, Chunk* chunk, size_t offset) {
 
 size_t debugInstByte(const char* name, Chunk* chunk, size_t offset) {
 
-	size_t constant = chunk->code->at(++offset);
+	size_t constant = chunk->code[++offset];
 	fprintf(stderr, "%-16s %6zX.\n", name, constant);
 	return ++offset;
 
@@ -163,7 +163,7 @@ size_t debugInstVarInt(const char* name, Chunk* chunk, size_t offset) {
 	size_t constant = 0;
 	int i = 0;
 	while (true) {
-		size_t code = chunk->code->at(++offset);
+		size_t code = chunk->code[++offset];
 		constant ^= (code&127) << (7 * i++);
 		if ((code&128) == 0) break;
 	}
@@ -177,23 +177,23 @@ size_t debugInstClosure(const char* name, Chunk* chunk, size_t offset) {
 	size_t constant = 0;
 	int i = 0;
 	while (true) {
-		size_t code = chunk->code->at(++offset);
+		size_t code = chunk->code[++offset];
 		constant ^= (code&127) << (7 * i++);
 		if ((code&128) == 0) break;
 	}
 	++offset;
 	fprintf(stderr, "%-16s %6zX: ", name, constant);
-	chunk->values->at(constant).printDef(stderr);
+	chunk->values[constant].printDef(stderr);
 	fprintf(stderr, "\n");
 
-	FunctionObject* function = (FunctionObject*) chunk->values->at(constant).val._obj;
+	FunctionObject* function = (FunctionObject*) chunk->values[constant].val._obj;
 	for (size_t i = 0; i < function->upvalueCount; i++) {
-		InstCode next = chunk->code->at(offset);
+		InstCode next = chunk->code[offset];
 		fprintf(stderr, "   | %04zX .               ", offset);
 		size_t ref = 0;
 		int j = 0;
 		while (true) {
-			size_t code = chunk->code->at(++offset);
+			size_t code = chunk->code[++offset];
 			ref ^= (code&127) << (7 * j++);
 			if ((code&128) == 0) break;
 		}
@@ -209,9 +209,9 @@ size_t debugInstClosure(const char* name, Chunk* chunk, size_t offset) {
 }
 
 void debugChunkValues(Chunk* chunk) {
-	for (size_t offset = 0; offset < chunk->values->size(); offset++) {
+	for (size_t offset = 0; offset < chunk->values.size(); offset++) {
 		fprintf(stderr, "%6zX -> ", offset);
-		chunk->values->at(offset).printDef(stderr);
+		chunk->values[offset].printDef(stderr);
 		fprintf(stderr, "\n");
 	}
 }

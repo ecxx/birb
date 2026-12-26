@@ -1,9 +1,9 @@
 #ifndef birb_function_h
 #define birb_function_h
 
+#include "chunk.hpp"
 #include "object.hpp"
 
-struct Chunk;
 struct StringObject;
 
 typedef enum {
@@ -17,7 +17,7 @@ struct FunctionObject : public Object {
 	int arity = 0;
 	size_t upvalueCount = 0;
 	StringObject* name = nullptr;
-	Chunk* chunk;
+	Chunk chunk {};
 
 	FunctionObject(FunctionType t);
 	~FunctionObject();

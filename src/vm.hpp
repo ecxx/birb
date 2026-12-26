@@ -43,7 +43,7 @@ struct BirbVM {
 	Chunk* chunk;
 	std::vector<InstCode>::iterator ip;*/
 	
-	std::vector<Value>* stack;
+	std::vector<Value> stack {};
 
 	BirbVM();
 	~BirbVM();

@@ -5,11 +5,9 @@
 
 FunctionObject::FunctionObject(FunctionType t) : Object(OBJ_FUNCTION) {
 	type = t;
-	chunk = new Chunk();
 }
 
 FunctionObject::~FunctionObject() {
-	delete chunk;
 }
 
 void FunctionObject::printDef(FILE* fd) {
@@ -34,5 +32,5 @@ void FunctionObject::printVal(FILE* fd) {
 
 void FunctionObject::trace(GC* gc) {
 	gc->mark(name);
-	for (Value va : *chunk->values) gc->mark(va);
+	for (Value va : chunk.values) gc->mark(va);
 }

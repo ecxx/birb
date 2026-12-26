@@ -1,6 +1,8 @@
 #ifndef birb_string_h
 #define birb_string_h
 
+#include <string>
+
 #include "object.hpp"
 
 struct Trie;
