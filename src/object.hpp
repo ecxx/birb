@@ -12,6 +12,7 @@ typedef enum {
 	OBJ_NATIVE,
 	OBJ_CLOSURE,
 	OBJ_UPVALUE,
+	OBJ_CLASS,
 } ObjectType;
 
 struct Object {

@@ -65,6 +65,8 @@ typedef enum {
 
 	OP_CLOSURE,
 	OP_CLOSE_UPVALUE,
+
+	OP_CLASS,
 } OpCode;
 
 struct Chunk {

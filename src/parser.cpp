@@ -148,6 +148,8 @@ void Parser::stmt() {
 			return contStmt();
 		case TOKEN_FN: advance();
 			return fnDecl();
+		case TOKEN_CLASS: advance();
+			return clsDecl();
 		case TOKEN_RETURN: advance();
 			return returnStmt();
 		case TOKEN_TAILOUT: advance();
@@ -381,6 +383,9 @@ void Parser::varDecl() {
 }
 
 void Parser::constDecl() {
+	if (match(TOKEN_FN)) {
+		return fnDecl(true);
+	}
 	size_t glob = varName("Expected variable name after 'const'.", true);
 	consume(TOKEN_EQUAL, "Expected '=' after constant name.");
 	expr();
@@ -409,8 +414,8 @@ void Parser::varDefine(size_t glob) {
 	writeConstant(OP_DEFGLOB, glob);
 }
 
-void Parser::fnDecl() {
-	size_t glob = varName("Expect function name.", false);
+void Parser::fnDecl(bool constant) {
+	size_t glob = varName("Expect function name.", constant);
 	compiler->initialised();
 	function(FNTYPE_FN);
 	varDefine(glob);
@@ -445,6 +450,32 @@ void Parser::function(FunctionType fntype) {
 		InstCode enc = (c.upvalues[i].local) ? 1 : 0;
 		writeConstant(enc, c.upvalues[i].index);
 	}
+}
+
+size_t Parser::clsName(const char* message, bool constant) {
+	consume(TOKEN_IDENTIFIER, message);
+	size_t iden = identifierConstant();
+	if (compiler->scope) {
+		compiler->addLocal(previous, constant);
+		return iden;
+	} else {
+		StringObject* ob = (StringObject*) currentChunk()->values->at(iden).val._obj;
+		if (known_constants.find(ob) != known_constants.end()) {
+			error("Redeclaration of constant variable.");
+		}
+		if (constant) known_constants.insert(ob);
+		return iden;
+	}
+}
+
+void Parser::clsDecl(bool constant) {
+	size_t glob = clsName("Expect class name.", constant);
+	compiler->initialised();
+	// class defn
+	writeConstant(OP_CLASS, glob);
+	varDefine(glob);
+	consume(TOKEN_LT_BRACE, "Expect '{' before class body.");
+	consume(TOKEN_RT_BRACE, "Expect '}' after class body.");
 }
 
 void Parser::call() {

@@ -7,6 +7,7 @@
 #include "object.hpp"
 #include "native.hpp"
 #include "function.hpp"
+#include "class.hpp"
 
 #define BIRB_VM_FRAME_INI 1024
 #define BIRB_VM_FRAME_MAX 2048

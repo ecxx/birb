@@ -74,8 +74,11 @@ struct Parser {
 	size_t varName(const char* message, bool constant);
 	void varDefine(size_t glob);
 
-	void fnDecl();
+	void fnDecl(bool constant = false);
 	void function(FunctionType fntype);
+
+	size_t clsName(const char* message, bool constant);
+	void clsDecl(bool constant = false);
 
 	void call();
 	size_t args();

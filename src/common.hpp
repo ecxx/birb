@@ -5,7 +5,7 @@
 
 #define DEBUG_TRACE_EXECUTION
 #define DEBUG_TRACE_COMPILE
-#define DEBUG_GC_FORCE
-#define DEBUG_GC
+//#define DEBUG_GC_FORCE
+//#define DEBUG_GC
 
 #endif

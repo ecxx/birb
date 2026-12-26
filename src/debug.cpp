@@ -96,6 +96,8 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 			return debugInstClosure("OP_CLOSURE", chunk, offset);
 		case OP_CLOSE_UPVALUE:
 			return debugInstSimple("OP_CLOSE_UPVALUE", offset);
+		case OP_CLASS:
+			return debugInstConstant("OP_CLASS", chunk, offset);
 		default:
 			fprintf(stderr, "Unknown Opcode %d\n", inst);
 			return offset+1;

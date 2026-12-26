@@ -425,6 +425,12 @@ InterpretResult BirbVM::interpret() {
 				closeUpvalue(stack->size()-1);
 				stackPop();
 				break;
+			case OP_CLASS: {
+				StringObject* name = (StringObject*) readConstant().val._obj;
+				ClassObject* cls = new ClassObject(name);
+				stackPush(Value(cls));
+				break;
+			}
 			case OP_RETURN:
 				val = stackPop();
 				if (frames.size() == 1) {
