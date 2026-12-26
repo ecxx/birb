@@ -1,6 +1,11 @@
 #ifndef birb_parser_h
 #define birb_parser_h
 
+#include <functional>
+#include <string>
+#include <unordered_set>
+#include <vector>
+
 #include "common.hpp"
 #include "chunk.hpp"
 #include "token.hpp"

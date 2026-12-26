@@ -2,7 +2,8 @@
 #define birb_debug_h
 
 #include "common.hpp"
-#include "chunk.hpp"
+
+struct Chunk;
 
 void debugChunkCode(Chunk* chunk);
 size_t debugInst(Chunk* chunk, size_t offset);

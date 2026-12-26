@@ -1,6 +1,9 @@
 #ifndef birb_trie_h
 #define birb_trie_h
 
+#include <map>
+#include <string>
+
 #include "common.hpp"
 
 struct StringObject;

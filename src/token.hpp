@@ -1,6 +1,8 @@
 #ifndef birb_token_h
 #define birb_token_h
 
+#include <string>
+
 #include "common.hpp"
 
 typedef enum {

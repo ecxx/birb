@@ -1,8 +1,9 @@
 #ifndef birb_native_h
 #define birb_native_h
 
+#include <string>
+
 #include "object.hpp"
-#include "string.hpp"
 
 struct BirbVM;
 
@@ -15,8 +16,6 @@ struct NativeObject : public Object {
 	std::string name = "";
 	void* userdata = nullptr;
 
-	NativeObject(BirbNativeFn fn);
-	NativeObject(BirbNativeFn fn, int a);
 	NativeObject(BirbNativeFn fn, int a, std::string n);
 	~NativeObject();
 

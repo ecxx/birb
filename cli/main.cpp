@@ -1,3 +1,8 @@
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <string>
+
 #include "chunk.hpp"
 #include "vm.hpp"
 #include "debug.hpp"
@@ -47,7 +52,7 @@ int main(int argc, const char* argv[]) {
 	} else if (argc == 2) {
 		runFile(argv[1]);
 	} else {
-		fprintf(stderr, "Usage: jax [path]");
+		fprintf(stderr, "Usage: birb [path]");
 		exit(64);
 	}
 

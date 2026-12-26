@@ -1,9 +1,10 @@
 #ifndef birb_function_h
 #define birb_function_h
 
-#include "chunk.hpp"
 #include "object.hpp"
-#include "string.hpp"
+
+struct Chunk;
+struct StringObject;
 
 typedef enum {
 	FNTYPE_FN,

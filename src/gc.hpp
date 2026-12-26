@@ -1,6 +1,8 @@
 #ifndef birb_gc_h
 #define birb_gc_h
 
+#include <set>
+
 #include "common.hpp"
 #include "object.hpp"
 

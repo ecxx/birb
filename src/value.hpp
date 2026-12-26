@@ -1,6 +1,8 @@
 #ifndef birb_value_h
 #define birb_value_h
 
+#include <functional>
+
 #include "common.hpp"
 #include "object.hpp"
 

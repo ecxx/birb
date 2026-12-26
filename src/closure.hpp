@@ -1,8 +1,12 @@
 #ifndef birb_closure_h
 #define birb_closure_h
 
+#include <vector>
+
 #include "object.hpp"
-#include "function.hpp"
+#include "value.hpp"
+
+struct FunctionObject;
 
 struct UpvalueObject : public Object {
 	size_t stackSlot = 0;

@@ -1,11 +1,12 @@
 #ifndef birb_compiler_h
 #define birb_compiler_h
 
+#include <vector>
+#include <unordered_map>
+
 #include "common.hpp"
 #include "chunk.hpp"
 #include "token.hpp"
-#include "scanner.hpp"
-#include "string.hpp"
 #include "function.hpp"
 #include "closure.hpp"
 

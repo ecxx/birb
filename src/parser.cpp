@@ -1,4 +1,9 @@
 #include "compiler.hpp"
+
+#include <algorithm>
+#include <memory>
+#include <string>
+
 #include "parser.hpp"
 
 #define P &Parser
@@ -339,7 +344,7 @@ void Parser::varGet(Token tok) {
 	OpCode getter, setter;
 	bool isConst;
 	
-	if (arg != -1) {
+	if (arg != (size_t)-1) {
 		getter = OP_GETLOCAL;
 		setter = OP_SETLOCAL;
 		isConst = compiler->localIsConstant(arg);
@@ -446,7 +451,7 @@ void Parser::function(FunctionType fntype) {
 	compilers.pop_back();
 	compiler = compilers.back();
 	writeConstant(OP_CLOSURE, Value(fn));
-	for (int i = 0; i < fn->upvalueCount; i++) {
+	for (size_t i = 0; i < fn->upvalueCount; i++) {
 		InstCode enc = (c.upvalues[i].local) ? 1 : 0;
 		writeConstant(enc, c.upvalues[i].index);
 	}
@@ -602,14 +607,14 @@ size_t Parser::findUpvalue(Token tok, size_t index) {
 	if (index==0) return -1;
 
 	size_t loc = compilers[index-1]->findLocal(tok);
-	if (loc != -1) {
+	if (loc != (size_t)-1) {
 		bool constant = compilers[index-1]->localIsConstant(loc);
 		compilers[index-1]->locals[loc].captured = true;
 		return compilers[index]->addUpvalue(loc, true, constant);
 	}
 
 	size_t upv = findUpvalue(tok, index-1);
-	if (upv != -1) {
+	if (upv != (size_t)-1) {
 		bool constant = compilers[index-1]->upvalueIsConstant(upv);
 		return compilers[index]->addUpvalue(upv, false, constant);
 	}
@@ -678,13 +683,13 @@ void Parser::error(const char* message) {
 void Parser::error(Token *tok, const char* message) {
 	if (panicMode) return;
 	panicMode = true;
-	fprintf(stderr, "[Line %d] Error", tok->line);
+	fprintf(stderr, "[Line %zu] Error", tok->line);
 	if (tok->isError()) {
-		fprintf(stderr, " at '%.*s'", tok->length, tok->start);
+		fprintf(stderr, " at '%.*s'", (int)tok->length, std::to_address(tok->start));
 	} else if (tok->type == TOKEN_EOF) {
 		fprintf(stderr, " at end");
 	} else {
-		fprintf(stderr, " at '%.*s'", tok->length, tok->start);
+		fprintf(stderr, " at '%.*s'", (int)tok->length, std::to_address(tok->start));
 	}
 	fprintf(stderr, ": %s\n", message);
 	flagError = true;

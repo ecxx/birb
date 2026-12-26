@@ -1,4 +1,5 @@
 #include "closure.hpp"
+#include "function.hpp"
 #include "gc.hpp"
 
 UpvalueObject::UpvalueObject(size_t slot) : Object(OBJ_UPVALUE) {

@@ -409,7 +409,7 @@ InterpretResult BirbVM::interpret() {
 			case OP_CLOSURE: {
 				FunctionObject* ob = (FunctionObject*) readConstant().val._obj;
 				ClosureObject* cl = new ClosureObject(ob);
-				for (int i = 0; i < ob->upvalueCount; i++) {
+				for (size_t i = 0; i < ob->upvalueCount; i++) {
 					InstCode encs = nextByte();
 					size_t index = readVarOp();
 					if (encs & 1) {
@@ -491,7 +491,7 @@ void BirbVM::runtimeError(const char* format, ...) {
 		size_t instruction = fi.ip - func->chunk->code->begin() - 1;
 		size_t line = func->chunk->getLineNo(instruction);
 
-		fprintf(stderr, "[Line %d] in ", line);
+		fprintf(stderr, "[Line %zu] in ", line);
 		if (func->type == FNTYPE_SCRIPT) {
 			fprintf(stderr, "script\n");
 		} else if (func->name == nullptr) {

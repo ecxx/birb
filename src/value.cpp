@@ -37,13 +37,15 @@ void Value::printDef(FILE* fd) {
 		case VALUE_DOUBLE:
 			fprintf(fd, "Float [%f]", val._flt); break;
 		case VALUE_INT:
-			fprintf(fd, "Int [%d]", val._int); break;
+			fprintf(fd, "Int [%lld]", val._int); break;
 		case VALUE_BOOL:
 			fprintf(fd, "Bool [%s]", val._bool ? "True" : "False"); break;
 		case VALUE_NIL:
 			fprintf(fd, "nil []"); break;
 		case VALUE_OBJECT:
 			val._obj->printDef(fd); break;
+		case VALUE_ERROR:
+			fprintf(fd, "<Invalid Value>"); break; // unreachable
 	}
 }
 
@@ -52,13 +54,15 @@ void Value::printVal(FILE* fd) {
 		case VALUE_DOUBLE:
 			fprintf(fd, "%f", val._flt); break;
 		case VALUE_INT:
-			fprintf(fd, "%d", val._int); break;
+			fprintf(fd, "%lld", val._int); break;
 		case VALUE_BOOL:
 			fprintf(fd, "%s", val._bool ? "True" : "False"); break;
 		case VALUE_NIL:
 			fprintf(fd, "nil"); break;
 		case VALUE_OBJECT:
 			val._obj->printVal(fd); break;
+		case VALUE_ERROR:
+			fprintf(fd, "<Invalid Value>"); break; // unreachable
 	}
 }
 

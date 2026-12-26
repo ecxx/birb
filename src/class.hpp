@@ -2,7 +2,8 @@
 #define birb_class_h
 
 #include "object.hpp"
-#include "string.hpp"
+
+struct StringObject;
 
 struct ClassObject : public Object {
 	StringObject* name;

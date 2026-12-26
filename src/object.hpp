@@ -1,6 +1,8 @@
 #ifndef birb_object_h
 #define birb_object_h
 
+#include <set>
+
 #include "common.hpp"
 
 struct Value;

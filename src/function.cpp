@@ -1,4 +1,6 @@
 #include "function.hpp"
+#include "chunk.hpp"
+#include "string.hpp"
 #include "gc.hpp"
 
 FunctionObject::FunctionObject(FunctionType t) : Object(OBJ_FUNCTION) {

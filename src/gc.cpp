@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "gc.hpp"
 #include "vm.hpp"
 

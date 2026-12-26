@@ -1,3 +1,6 @@
+#include <string>
+#include <iterator>
+
 #include "compiler.hpp"
 #include "parser.hpp"
 
@@ -8,7 +11,7 @@ Compiler::Compiler(Parser* p, FunctionType t) {
 
 	locals.push_back({
 		{std::string::iterator(), TOKEN_IDENTIFIER, 0, 0}, 
-		0
+		0, false
 	});
 
 	if (t == FNTYPE_FN) {
@@ -79,7 +82,7 @@ bool Compiler::localIsConstant(size_t local) {
 
 size_t Compiler::addUpvalue(size_t index, bool local, bool constant) {
 
-	for (int i = 0; i < upvalues.size(); i++) {
+	for (size_t i = 0; i < upvalues.size(); i++) {
 		Upvalue u = upvalues[i];
 		if (u.index == index && u.local == local) return i;
 	}

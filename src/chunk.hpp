@@ -1,6 +1,9 @@
 #ifndef birb_chunk_h
 #define birb_chunk_h
 
+#include <vector>
+#include <utility>
+
 #include "common.hpp"
 #include "value.hpp"
 

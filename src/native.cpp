@@ -1,4 +1,7 @@
 #include "native.hpp"
+
+#include <ctime>
+
 #include "vm.hpp"
 
 NativeObject::NativeObject(BirbNativeFn fn, int a, std::string n) : Object(OBJ_NATIVE) {

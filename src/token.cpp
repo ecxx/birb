@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "token.hpp"
 
 bool Token::isError() {

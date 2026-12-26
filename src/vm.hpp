@@ -1,6 +1,8 @@
 #ifndef birb_vm_h
 #define birb_vm_h
 
+#include <map>
+
 #include "chunk.hpp"
 #include "compiler.hpp"
 #include "parser.hpp"
