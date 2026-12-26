@@ -1,14 +1,14 @@
 #include "vm.hpp"
 #include "debug.hpp"
-#include "compiler.hpp"
 #include "closure.hpp"
+#include "gc.hpp"
 
 // allocator and deallocator
 BirbVM::BirbVM() {
 	frames.reserve(BIRB_VM_FRAME_INI);
 	stack = new std::vector<Value>();
-	objects = new std::set<Object*>();
 	parser = new Parser();
+	gc = new GC(this, &Object::objects);
 
 	populateDefaultNatives(this);
 }
@@ -16,12 +16,7 @@ BirbVM::BirbVM() {
 BirbVM::~BirbVM() {
 	delete stack;
 	delete parser;
-
-	while (!objects->empty()) {
-		delete (*objects->begin());
-	}
-
-	delete objects;
+	delete gc;
 }
 
 // helper functions
@@ -313,6 +308,8 @@ InterpretResult BirbVM::interpret() {
 
 	for (;;) {
 
+		gc->checkCollect();
+
 #ifdef DEBUG_TRACE_EXECUTION
 		Frame *f = &frames.back();
 		debugInst(f->closure->function->chunk, (size_t)(f->ip - f->closure->function->chunk->code->begin()));
@@ -454,9 +451,7 @@ InterpretResult BirbVM::interpret(std::string source) {
 	FunctionObject* result = parser->compile(source);
 	if (result == nullptr) return INTERPRET_COMPILE_ERROR;
 
-	stackPush(result);
 	ClosureObject* closure = new ClosureObject(result);
-	stackPop();
 
 	frames.push_back({
 		closure,
@@ -479,10 +474,6 @@ InterpretResult BirbVM::interpret(std::string source) {
 void BirbVM::registerNative(NativeObject* object) {
 	stackPush(object);
 	defineGlobal(StringObject::intern(object->name.begin(), object->name.end()));
-}
-
-void BirbVM::addObject(Object* o) {
-	o->retag(objects);
 }
 
 void BirbVM::runtimeError(const char* format, ...) {

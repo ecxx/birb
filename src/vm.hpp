@@ -11,6 +11,8 @@
 #define BIRB_VM_FRAME_INI 1024
 #define BIRB_VM_FRAME_MAX 2048
 
+struct GC;
+
 typedef enum {
 	INTERPRET_OK,
 	INTERPRET_COMPILE_ERROR,
@@ -32,13 +34,13 @@ struct BirbVM {
 	Parser* parser;
 	std::unordered_map<StringObject*, Value> globals {};
 	std::map<size_t, UpvalueObject*> upvalues {};
+	GC* gc;
 
 	/*
 	Chunk* chunk;
 	std::vector<InstCode>::iterator ip;*/
 	
 	std::vector<Value>* stack;
-	std::set<Object*>* objects;
 
 	BirbVM();
 	~BirbVM();
@@ -80,8 +82,6 @@ struct BirbVM {
 	InterpretResult tailVal(Value v, int argc);
 
 	void registerNative(NativeObject* object);
-
-	void addObject(Object* o);
 
 	void runtimeError(const char* format, ...);
 

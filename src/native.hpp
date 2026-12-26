@@ -23,6 +23,8 @@ struct NativeObject : public Object {
 	void printDef(FILE* fd) override;
 	void printVal(FILE* fd) override;
 
+	void trace(GC* gc) override {}
+
 };
 
 void populateDefaultNatives(BirbVM* vm);

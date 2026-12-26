@@ -52,8 +52,8 @@ int main(int argc, const char* argv[]) {
 	}
 
 	delete vm;
-	while (!Object::newObjects.empty()) {
-		delete (*Object::newObjects.begin());
+	while (!Object::objects.empty()) {
+		delete (*Object::objects.begin());
 	}
 
 	return 0;

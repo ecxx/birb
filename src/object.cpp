@@ -1,26 +1,20 @@
 #include "object.hpp"
 #include "value.hpp"
 
-std::set<Object*> Object::newObjects = std::set<Object*>();
+std::set<Object*> Object::objects = std::set<Object*>();
 
 Object::Object(ObjectType _type) {
 	type = _type;
 
 	// object factory
-	tag = (&newObjects);
-	newObjects.insert(this);
+	tag = (&objects);
+	objects.insert(this);
 }
 
 Object::~Object() {
 	if (tag != nullptr) {
 		tag->erase(this);
 	}
-}
-
-void Object::retag(std::set<Object*>* new_tag) {
-	if (tag != nullptr) tag->erase(this);
-	new_tag->insert(this);
-	tag = new_tag;
 }
 
 void Object::printDef(FILE* fd = stdout) {

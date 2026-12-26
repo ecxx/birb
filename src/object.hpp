@@ -4,6 +4,7 @@
 #include "common.hpp"
 
 struct Value;
+struct GC;
 
 typedef enum {
 	OBJ_STRING,
@@ -15,14 +16,13 @@ typedef enum {
 
 struct Object {
 	ObjectType type;
+	uint8_t gcMark = 0;
 	std::set<Object*>* tag = nullptr;
 
-	static std::set<Object*> newObjects;
+	static std::set<Object*> objects;
 
 	Object(ObjectType _type);
 	virtual ~Object();
-
-	void retag(std::set<Object*>* new_tag);
 
 	virtual void printDef(FILE* fd);
 	virtual void printVal(FILE* fd);
@@ -34,6 +34,8 @@ struct Object {
 	virtual Value opEquals(Value other);
 	virtual Value opGreater(Value other);
 	virtual Value opLess(Value other);
+
+	virtual void trace(GC* gc) = 0;
 
 };
 

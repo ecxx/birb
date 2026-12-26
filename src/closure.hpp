@@ -12,6 +12,8 @@ struct UpvalueObject : public Object {
 	UpvalueObject(size_t stackSlot);
 
 	void close(Value v);
+
+	void trace(GC* gc) override;
 };
 
 struct ClosureObject : public Object {
@@ -22,6 +24,8 @@ struct ClosureObject : public Object {
 
 	void printDef(FILE* fd) override;
 	void printVal(FILE* fd) override;
+
+	void trace(GC* gc) override;
 
 };
 

@@ -24,6 +24,8 @@ struct FunctionObject : public Object {
 	void printDef(FILE* fd) override;
 	void printVal(FILE* fd) override;
 
+	void trace(GC* gc) override;
+
 };
 
 #endif
