@@ -1,7 +1,14 @@
 #include "vm.hpp"
-#include "debug.hpp"
+
+#include "chunk.hpp"
+#include "class.hpp"
 #include "closure.hpp"
+#include "debug.hpp"
+#include "function.hpp"
 #include "gc.hpp"
+#include "native.hpp"
+#include "parser.hpp"
+#include "string.hpp"
 
 // allocator and deallocator
 BirbVM::BirbVM() {
@@ -92,7 +99,7 @@ InterpretResult BirbVM::readGlobal(Value glob) {
 	StringObject* global = (StringObject*) o;
 
 	if (globals.find(global) == globals.end()) {
-		std::string s = *global->str;
+		std::string s = global->str;
 		runtimeError("Identifier '%s' not found", s.c_str());
 		return INTERPRET_RUNTIME_ERROR;
 	}
@@ -105,7 +112,7 @@ InterpretResult BirbVM::setGlobal(Value glob) {
 	StringObject* global = (StringObject*) o;
 
 	if (globals.find(global) == globals.end()) {
-		std::string s = *global->str;
+		std::string s = global->str;
 		runtimeError("Identifier '%s' not found", s.c_str());
 		return INTERPRET_RUNTIME_ERROR;
 	}
@@ -177,7 +184,7 @@ InterpretResult BirbVM::call(ClosureObject* cl, int argc) {
 	if (fn->arity != argc) {
 		if (fn->name != nullptr) {
 			runtimeError("Function <%s> expected %d arguments but got %d.", 
-				fn->name->str->c_str(), fn->arity, argc);
+				fn->name->str.c_str(), fn->arity, argc);
 		} else {
 			runtimeError("Function expected %d arguments but got %d.", 
 				fn->arity, argc);
@@ -229,7 +236,7 @@ InterpretResult BirbVM::tail(ClosureObject* cl, int argc) {
 	if (fn->arity != argc) {
 		if (fn->name != nullptr) {
 			runtimeError("Function <%s> expected %d arguments but got %d.", 
-				fn->name->str->c_str(), fn->arity, argc);
+				fn->name->str.c_str(), fn->arity, argc);
 		} else {
 			runtimeError("Function expected %d arguments but got %d.", 
 				fn->arity, argc);
@@ -495,7 +502,7 @@ void BirbVM::runtimeError(const char* format, ...) {
 		} else if (func->name == nullptr) {
 			fprintf(stderr, "anonymous function\n");
 		} else {
-			fprintf(stderr, "fn <%s>\n", func->name->str->c_str());
+			fprintf(stderr, "fn <%s>\n", func->name->str.c_str());
 		}
 
 	}

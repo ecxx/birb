@@ -1,6 +1,8 @@
 #ifndef birb_scanner_h
 #define birb_scanner_h
 
+#include <string>
+
 #include "common.hpp"
 #include "token.hpp"
 
@@ -12,7 +14,6 @@ struct Scanner {
 	size_t line;
 
 	Scanner(std::string src);
-	//~Scanner();
 
 	Token scanToken();
 

@@ -16,7 +16,7 @@ void FunctionObject::printDef(FILE* fd) {
 	} else if (name == nullptr) {
 		fprintf(fd, "Obj Anonymous Fn <%p>", this);
 	} else {
-		fprintf(fd, "Obj Fn <%p> [%s]", this, name->str->c_str());
+		fprintf(fd, "Obj Fn <%p> [%s]", this, name->str.c_str());
 	}
 }
 
@@ -26,7 +26,7 @@ void FunctionObject::printVal(FILE* fd) {
 	} else if (name == nullptr) {
 		fprintf(fd, "<Anonymous Fn %p>", this);
 	} else {
-		fprintf(fd, "<Fn %s>", name->str->c_str());
+		fprintf(fd, "<Fn %s>", name->str.c_str());
 	}
 }
 

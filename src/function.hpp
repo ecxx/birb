@@ -1,15 +1,11 @@
 #ifndef birb_function_h
 #define birb_function_h
 
+#include "common.hpp"
 #include "chunk.hpp"
 #include "object.hpp"
 
 struct StringObject;
-
-typedef enum {
-	FNTYPE_FN,
-	FNTYPE_SCRIPT,
-} FunctionType;
 
 struct FunctionObject : public Object {
 

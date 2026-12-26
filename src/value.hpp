@@ -4,7 +4,8 @@
 #include <functional>
 
 #include "common.hpp"
-#include "object.hpp"
+
+struct Object;
 
 typedef enum {
 	VALUE_ERROR,

@@ -2,7 +2,10 @@
 #include <iterator>
 
 #include "compiler.hpp"
+
+#include "function.hpp"
 #include "parser.hpp"
+#include "string.hpp"
 
 // compiler stuff
 Compiler::Compiler(Parser* p, FunctionType t) {
@@ -51,7 +54,7 @@ void Compiler::loopDown() {
 
 void Compiler::addLocal(Token t, bool constant) {
 	for (std::vector<Local>::reverse_iterator it = locals.rbegin(); it != locals.rend(); it++) {
-		if (it->depth != -1 && it->depth < scope) break;
+		if (it->depth != LOCAL_UNINT && it->depth < scope) break;
 		if (parser->previous.equal(it->name)) {
 			parser->error("Variable defined twice in this scope");
 		}
@@ -60,14 +63,14 @@ void Compiler::addLocal(Token t, bool constant) {
 	if (locals.size() > BIRB_VAR_OP_MAX) {
 		parser->error("Too many local variables.");
 	} else {
-		locals.push_back({t, -1, constant});
+		locals.push_back({t, LOCAL_UNINT, constant});
 	}
 }
 
 size_t Compiler::findLocal(Token tok) {
 	for (std::vector<Local>::reverse_iterator it = locals.rbegin(); it != locals.rend(); it++) {
 		if (tok.equal(it->name)) {
-			if (it->depth == -1) {
+			if (it->depth == LOCAL_UNINT) {
     			parser->error("Access of variable during initialisation.");
     		}
 			return std::distance(it, locals.rend()) - 1;

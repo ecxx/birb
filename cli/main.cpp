@@ -6,6 +6,7 @@
 #include "chunk.hpp"
 #include "vm.hpp"
 #include "debug.hpp"
+#include "object.hpp"
 
 BirbVM *vm;
 

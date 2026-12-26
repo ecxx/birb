@@ -1,5 +1,7 @@
 #include "value.hpp"
 
+#include "object.hpp"
+
 Value::Value() {}
 
 Value::Value(ValueType t) {

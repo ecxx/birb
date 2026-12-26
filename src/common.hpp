@@ -6,6 +6,12 @@
 #include <cstdio>
 
 constexpr size_t SZ_NOTFOUND = SIZE_MAX;
+constexpr int LOCAL_UNINT = -1;
+
+typedef enum {
+	FNTYPE_FN,
+	FNTYPE_SCRIPT,
+} FunctionType;
 
 #define DEBUG_TRACE_EXECUTION
 #define DEBUG_TRACE_COMPILE

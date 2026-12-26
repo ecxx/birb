@@ -15,7 +15,6 @@ struct Trie {
 		StringObject* val = nullptr;
 		std::map<char, Node*>* children;
 
-		StringObject* insert(StringObject* obj, std::string::iterator it);
 		StringObject* insert(std::string::iterator start, std::string::iterator end, std::string::iterator it);
 		StringObject* erase(std::string* str, std::string::iterator it);
 
@@ -28,7 +27,6 @@ struct Trie {
 	Node* root = nullptr;
 
 	~Trie();
-	StringObject* insert(StringObject* obj);
 	StringObject* insert(std::string::iterator start, std::string::iterator end);
 	StringObject* insert(std::string* str);
 

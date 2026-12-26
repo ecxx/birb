@@ -1,20 +1,21 @@
 #ifndef birb_parser_h
 #define birb_parser_h
 
-#include <functional>
 #include <string>
 #include <unordered_set>
 #include <vector>
 
 #include "common.hpp"
-#include "chunk.hpp"
+#include "opcode.hpp"
 #include "token.hpp"
-#include "scanner.hpp"
-#include "string.hpp"
-#include "function.hpp"
-#include "closure.hpp"
 
 struct Compiler;
+struct Chunk;
+struct FunctionObject;
+struct Scanner;
+struct StringObject;
+struct Value;
+
 
 typedef enum {
 	PREC_NONE,
@@ -128,13 +129,5 @@ struct Parser {
 	void error(const char* message);
 	void error(Token *tok, const char* message);
 };
-
-typedef std::function<void(Parser&)> ParseFn;
-
-typedef struct {
-	ParseFn prefix;
-	ParseFn infix;
-	Precedence precedence;
-} ParseRule;
 
 #endif

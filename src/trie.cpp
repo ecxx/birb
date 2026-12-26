@@ -23,50 +23,6 @@ Trie::Node::~Node() {
 	}
 }
 
-StringObject* Trie::Node::insert(StringObject* obj, std::string::iterator it) {
-	
-	if (ref == nullptr) {
-		val = obj;
-		ref = new std::string(it, obj->str->end());
-		return val;
-	}
-
-	std::string::iterator oit = it;
-	std::string::iterator rit = ref->begin();
-	for (; rit < ref->end(); rit++,oit++) {
-		if (oit == obj->str->end()) break;
-		if (*oit != *rit) break;
-	}
-	
-	if (rit != ref->end()) {
-		std::string* oref = ref;
-
-		ref = new std::string(oref->begin(), rit);
-		Node* new_child = new Node(
-			new std::string(rit, oref->end()),
-			val,
-			children
-		);
-
-		val = nullptr;
-		children = new std::map<char, Node*>();
-		(*children)[*rit] = new_child;
-		delete oref;
-
-	}
-
-	if (oit == obj->str->end()) { 
-		if (val == nullptr) return val = obj;
-		else return val;
-	} else {
-		if (children->find(*oit) == children->end()) {
-			(*children)[*oit] = new Node();
-		}
-		return (*children)[*oit]->insert(obj, oit);
-	}
-
-}
-
 StringObject* Trie::Node::insert(std::string::iterator start, std::string::iterator end, std::string::iterator it) {
 
 	if (ref == nullptr) {
@@ -162,11 +118,6 @@ StringObject* Trie::Node::erase(std::string* str, std::string::iterator it) {
 
 Trie::~Trie() {
 	delete root;
-}
-
-StringObject* Trie::insert(StringObject* obj) {
-	if (root == nullptr) root = new Node();
-	return root->insert(obj, obj->str->begin());
 }
 
 StringObject* Trie::insert(std::string::iterator start, std::string::iterator end) {

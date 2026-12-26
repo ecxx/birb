@@ -5,11 +5,10 @@
 #include <unordered_map>
 
 #include "common.hpp"
-#include "chunk.hpp"
 #include "token.hpp"
-#include "function.hpp"
-#include "closure.hpp"
+#include "value.hpp"
 
+struct FunctionObject;
 struct Parser;
 
 struct Local {

@@ -7,11 +7,11 @@ ClassObject::ClassObject(StringObject* n) : Object(OBJ_CLASS) {
 }
 
 void ClassObject::printDef(FILE* fd) {
-	fprintf(fd, "Class <%p> [%s]", this, name->str->c_str());
+	fprintf(fd, "Class <%p> [%s]", this, name->str.c_str());
 }
 
 void ClassObject::printVal(FILE* fd) {
-	fprintf(fd, "<Class %s>", name->str->c_str());
+	fprintf(fd, "<Class %s>", name->str.c_str());
 }
 
 

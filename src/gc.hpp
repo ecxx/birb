@@ -2,11 +2,13 @@
 #define birb_gc_h
 
 #include <set>
+#include <vector>
 
 #include "common.hpp"
-#include "object.hpp"
 
 struct BirbVM;
+struct Object;
+struct Value;
 
 struct GC {
 	

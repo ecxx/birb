@@ -1,6 +1,10 @@
 #include <algorithm>
 
 #include "gc.hpp"
+
+#include "closure.hpp"
+#include "object.hpp"
+#include "value.hpp"
 #include "vm.hpp"
 
 GC::GC(BirbVM* v, std::set<Object*>* p) {

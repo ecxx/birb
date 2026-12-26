@@ -2,19 +2,22 @@
 #define birb_vm_h
 
 #include <map>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
-#include "chunk.hpp"
-#include "compiler.hpp"
-#include "parser.hpp"
-#include "object.hpp"
-#include "native.hpp"
-#include "function.hpp"
-#include "class.hpp"
+#include "opcode.hpp"
+#include "value.hpp"
 
 #define BIRB_VM_FRAME_INI 1024
 #define BIRB_VM_FRAME_MAX 2048
 
 struct GC;
+struct ClosureObject;
+struct NativeObject;
+struct Parser;
+struct StringObject;
+struct UpvalueObject;
 
 typedef enum {
 	INTERPRET_OK,
@@ -38,10 +41,6 @@ struct BirbVM {
 	std::unordered_map<StringObject*, Value> globals {};
 	std::map<size_t, UpvalueObject*> upvalues {};
 	GC* gc;
-
-	/*
-	Chunk* chunk;
-	std::vector<InstCode>::iterator ip;*/
 	
 	std::vector<Value> stack {};
 

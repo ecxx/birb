@@ -1,10 +1,24 @@
-#include "compiler.hpp"
-
 #include <algorithm>
+#include <functional>
 #include <memory>
 #include <string>
 
 #include "parser.hpp"
+
+#include "compiler.hpp"
+#include "chunk.hpp"
+#include "function.hpp"
+#include "scanner.hpp"
+#include "string.hpp"
+#include "value.hpp"
+
+typedef std::function<void(Parser&)> ParseFn;
+
+typedef struct {
+	ParseFn prefix;
+	ParseFn infix;
+	Precedence precedence;
+} ParseRule;
 
 #define P &Parser
 ParseRule rules[] = {
