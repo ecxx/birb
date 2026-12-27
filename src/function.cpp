@@ -13,19 +13,19 @@ FunctionObject::~FunctionObject() {
 
 void FunctionObject::printDef(FILE* fd) {
 	if (type == FNTYPE_SCRIPT) {
-		fprintf(fd, "Script <%p>", this);
+		fprintf(fd, "Script <%p>", (void*)this);
 	} else if (name == nullptr) {
-		fprintf(fd, "Obj Anonymous Fn <%p>", this);
+		fprintf(fd, "Obj Anonymous Fn <%p>", (void*)this);
 	} else {
-		fprintf(fd, "Obj Fn <%p> [%s]", this, name->str.c_str());
+		fprintf(fd, "Obj Fn <%p> [%s]", (void*)this, name->str.c_str());
 	}
 }
 
 void FunctionObject::printVal(FILE* fd) {
 	if (type == FNTYPE_SCRIPT) {
-		fprintf(fd, "<Script %p>", this);
+		fprintf(fd, "<Script %p>", (void*)this);
 	} else if (name == nullptr) {
-		fprintf(fd, "<Anonymous Fn %p>", this);
+		fprintf(fd, "<Anonymous Fn %p>", (void*)this);
 	} else {
 		fprintf(fd, "<Fn %s>", name->str.c_str());
 	}

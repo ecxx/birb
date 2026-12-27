@@ -65,7 +65,7 @@ void GC::sweep() {
 		Object* obj = *it++;
 		if (!obj->gcMark) {
 #ifdef DEBUG_GC
-			fprintf(stderr, "GC: Delete: %p", obj);
+			fprintf(stderr, "GC: Delete: %p", (void*)obj);
 			fprintf(stderr, "\n");
 #endif
 			delete obj;

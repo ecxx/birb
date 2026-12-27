@@ -24,7 +24,7 @@ struct StringObject : public Object {
 	Value opLess(Value other) override;
 	Value opGreater(Value other) override;
 
-	void trace(GC* gc) override {};
+	void trace(GC*) override {};
 };
 
 #endif

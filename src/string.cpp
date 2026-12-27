@@ -24,7 +24,7 @@ StringObject::~StringObject() {
 }
 
 void StringObject::printDef(FILE* fd) {
-	fprintf(fd, "Obj String <%p> [%s]", this, str.c_str());
+	fprintf(fd, "Obj String <%p> [%s]", (void*)this, str.c_str());
 }
 
 void StringObject::printVal(FILE* fd) {

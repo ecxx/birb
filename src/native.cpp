@@ -15,14 +15,14 @@ NativeObject::~NativeObject() {
 };
 
 void NativeObject::printDef(FILE* fd) {
-	fprintf(fd, "Native Fn <%p>", this);
+	fprintf(fd, "Native Fn <%p>", (void*)this);
 }
 
 void NativeObject::printVal(FILE* fd) {
-	fprintf(fd, "Native Fn <%p>", this);
+	fprintf(fd, "Native Fn <%p>", (void*)this);
 }
 
-bool birbNClock(BirbVM* vm, int argc, void* userdata) {
+bool birbNClock(BirbVM* vm, int, void*) {
 	vm->stackPush(Value(((double)clock()) / CLOCKS_PER_SEC));
 	return true;
 }

@@ -19,17 +19,17 @@ Object::~Object() {
 }
 
 void Object::printDef(FILE* fd = stdout) {
-	fprintf(fd, "Obj <%p>", this);
+	fprintf(fd, "Obj <%p>", (void*)this);
 };
 
 void Object::printVal(FILE* fd = stdout) {
 	printDef(fd);
 }
 
-Value Object::opPlus(Value other) { return ERROR_VALUE; };
-Value Object::opMinus(Value other) { return ERROR_VALUE; };
-Value Object::opTimes(Value other) { return ERROR_VALUE; };
-Value Object::opDivide(Value other) { return ERROR_VALUE; };
+Value Object::opPlus(Value) { return ERROR_VALUE; };
+Value Object::opMinus(Value) { return ERROR_VALUE; };
+Value Object::opTimes(Value) { return ERROR_VALUE; };
+Value Object::opDivide(Value) { return ERROR_VALUE; };
 Value Object::opEquals(Value other) { 
 	if (other.type != VALUE_OBJECT) return ERROR_VALUE;
 	return this == other.val._obj; 
