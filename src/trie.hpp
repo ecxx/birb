@@ -28,7 +28,6 @@ struct Trie {
 
 	~Trie();
 	StringObject* insert(std::string::iterator start, std::string::iterator end);
-	StringObject* insert(std::string* str);
 
 	StringObject* erase(std::string* str);
 

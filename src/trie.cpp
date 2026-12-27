@@ -125,10 +125,6 @@ StringObject* Trie::insert(std::string::iterator start, std::string::iterator en
 	return root->insert(start, end, start);
 };
 
-StringObject* Trie::insert(std::string* str) {
-	return insert(str->begin(), str->end());
-}
-
 StringObject* Trie::erase(std::string* str) {
 	if (root == nullptr) return nullptr;
 	StringObject* o = root->erase(str, str->begin());
