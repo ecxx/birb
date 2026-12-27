@@ -5,8 +5,8 @@
 
 #include "parser.hpp"
 
-#include "compiler.hpp"
 #include "chunk.hpp"
+#include "compiler.hpp"
 #include "function.hpp"
 #include "scanner.hpp"
 #include "string.hpp"

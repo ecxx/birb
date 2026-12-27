@@ -1,6 +1,7 @@
 #include "class.hpp"
-#include "string.hpp"
+
 #include "gc.hpp"
+#include "string.hpp"
 
 ClassObject::ClassObject(StringObject* n) : Object(OBJ_CLASS) {
 	name = n;

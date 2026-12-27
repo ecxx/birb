@@ -1,4 +1,5 @@
 #include "object.hpp"
+
 #include "value.hpp"
 
 std::set<Object*> Object::objects = std::set<Object*>();

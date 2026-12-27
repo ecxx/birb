@@ -3,6 +3,7 @@
 
 #include <vector>
 
+#include "common.hpp"
 #include "object.hpp"
 #include "value.hpp"
 

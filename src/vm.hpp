@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "common.hpp"
 #include "opcode.hpp"
 #include "value.hpp"
 

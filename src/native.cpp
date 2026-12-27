@@ -1,6 +1,6 @@
-#include "native.hpp"
-
 #include <ctime>
+
+#include "native.hpp"
 
 #include "vm.hpp"
 

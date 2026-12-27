@@ -1,4 +1,5 @@
 #include "trie.hpp"
+
 #include "string.hpp"
 
 Trie::Node::Node() {
