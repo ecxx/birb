@@ -27,6 +27,9 @@ struct Object {
 	Object(ObjectType _type);
 	virtual ~Object();
 
+	Object (const Object&) = delete;
+	Object& operator= (const Object&) = delete;
+
 	virtual void printDef(FILE* fd);
 	virtual void printVal(FILE* fd);
 
