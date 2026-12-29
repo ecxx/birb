@@ -82,8 +82,6 @@ struct BirbVM {
 	void closeUpvalue(size_t start);
 	void closeUpvaluesAbove(size_t minimum);
 
-	// next objective: simplify this mess of a function collection
-
 	InterpretResult callClosure(ClosureObject* f, int argc);
 	InterpretResult tailClosure(ClosureObject* f, int argc);
 
