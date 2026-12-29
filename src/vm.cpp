@@ -92,7 +92,7 @@ void BirbVM::defineGlobal(Value glob) {
 	Value val = stackTop();
 	globals[global] = val;
 	stackPop();
-};
+}
 
 InterpretResult BirbVM::readGlobal(Value glob) {
 	Object* o = glob.val._obj;
@@ -105,7 +105,7 @@ InterpretResult BirbVM::readGlobal(Value glob) {
 	}
 	stackPush(globals[global]);
 	return INTERPRET_OK;
-};
+}
 
 InterpretResult BirbVM::setGlobal(Value glob) {
 	Object* o = glob.val._obj;
@@ -120,17 +120,17 @@ InterpretResult BirbVM::setGlobal(Value glob) {
 	Value val = stackTop();
 	globals[global] = val;
 	return INTERPRET_OK;
-};
+}
 
 void BirbVM::readLocal(size_t loc) {
 	Frame *f = &frames.back();
 	stackPush(stack.at(f->slots + loc));
-};
+}
 
 void BirbVM::setLocal(size_t loc) {
 	Frame *f = &frames.back();
 	stack[f->slots + loc] = stackTop();
-};
+}
 
 void BirbVM::readUpvalue(size_t loc) {
 	Frame *f = &frames.back();
@@ -140,7 +140,7 @@ void BirbVM::readUpvalue(size_t loc) {
 	} else {
 		stackPush(stack.at(u->stackSlot));
 	}
-};
+}
 
 void BirbVM::setUpvalue(size_t loc) {
 	Frame *f = &frames.back();
@@ -150,7 +150,54 @@ void BirbVM::setUpvalue(size_t loc) {
 	} else {
 		stack[u->stackSlot] = stackTop();
 	}
-};
+}
+
+InterpretResult BirbVM::readProperty(Value prop) {
+	Object* o = prop.val._obj;
+	StringObject* property = (StringObject*) o;
+
+	Value target = stackTop(); stackPop();
+	if (target.type != VALUE_OBJECT || target.val._obj->type != OBJ_INSTANCE) {
+		runtimeError("Invalid target of '.' operator.");
+		return INTERPRET_RUNTIME_ERROR;
+	}
+
+	InstanceObject* inst = (InstanceObject*) target.val._obj;
+	auto field = inst->fields.find(property);
+	if (field != inst->fields.end()) {
+		stackPush(field->second);
+		return INTERPRET_OK;
+	}
+
+	ClassObject* cls = inst->cls;
+	auto met = cls->methods.find(property);
+	if (met != cls->methods.end()) {
+		ClosureObject* method = (ClosureObject*) (met->second).val._obj;
+		BoundMethodObject* bind = new BoundMethodObject(inst, method);
+		stackPush(Value(bind));
+		return INTERPRET_OK;
+	}
+	runtimeError("Undefined property %s.", property->str.c_str());
+	return INTERPRET_RUNTIME_ERROR;
+}
+
+InterpretResult BirbVM::setProperty(Value prop) {
+	Object* o = prop.val._obj;
+	StringObject* property = (StringObject*) o;
+
+	Value val = stackTop(); stackPop();
+
+	Value target = stackTop(); stackPop();
+	if (target.type != VALUE_OBJECT || target.val._obj->type != OBJ_INSTANCE) {
+		runtimeError("Invalid target of '.' operator.");
+		return INTERPRET_RUNTIME_ERROR;
+	}
+
+	InstanceObject* inst = (InstanceObject*) target.val._obj;
+	inst->fields[property] = val;
+	stackPush(val);
+	return INTERPRET_OK;
+}
 
 UpvalueObject* BirbVM::captureUpvalue(size_t stackSlot) {
 	if (upvalues.find(stackSlot) == upvalues.end()) {
@@ -208,6 +255,7 @@ InterpretResult BirbVM::callNative(NativeObject* fn, int argc) {
 			runtimeError("Function expected %d arguments but got %d.", 
 				fn->arity, argc);
 		}
+		return INTERPRET_RUNTIME_ERROR;
 	}
 	size_t callee = stack.size() - argc - 1;
 	if (!fn->function(this, argc, fn->userdata)) return INTERPRET_RUNTIME_ERROR;
@@ -217,16 +265,35 @@ InterpretResult BirbVM::callNative(NativeObject* fn, int argc) {
 	return INTERPRET_OK;
 }
 
-InterpretResult BirbVM::callVal(Value v, int argc) {
-	if (v.type != VALUE_OBJECT) goto vm_callval_exit_error;
-	switch (v.val._obj->type) {
-		case OBJ_CLOSURE:
-			return call((ClosureObject*)v.val._obj, argc);
-		case OBJ_NATIVE: {}
-			return callNative((NativeObject*)v.val._obj, argc);
-		default: break;
+InterpretResult BirbVM::callClass(ClassObject* cls, int argc) {
+	if (argc != 0) {
+		runtimeError("Non-empty constructor not supported.");
+		return INTERPRET_RUNTIME_ERROR;
 	}
-vm_callval_exit_error:
+	size_t callee = stack.size() - argc - 1;
+	stack.resize(callee);
+	InstanceObject* inst = new InstanceObject(cls);
+	stackPush(inst);
+	return INTERPRET_OK;
+}
+
+InterpretResult BirbVM::callVal(Value v, int argc) {
+	if (v.type == VALUE_OBJECT) {
+		switch (v.val._obj->type) {
+			case OBJ_CLOSURE:
+				return call((ClosureObject*)v.val._obj, argc);
+			case OBJ_NATIVE:
+				return callNative((NativeObject*)v.val._obj, argc);
+			case OBJ_CLASS: 
+				return callClass((ClassObject*)v.val._obj, argc);
+			case OBJ_BOUND_METHOD: {
+				BoundMethodObject* met = (BoundMethodObject*) v.val._obj;
+				stack[stack.size() - argc - 1] = Value(met->inst);
+				return call(met->method, argc);
+			}
+			default: break;
+		}
+	}
 	runtimeError("Attempted a call on a non-callable value.");
 	return INTERPRET_RUNTIME_ERROR;
 }
@@ -285,7 +352,7 @@ InterpretResult BirbVM::interpret() {
 
 #define VM_ZEROGUARD \
 	do { \
-		Value b = stackTop(), a = stack.at(stack.size() - 2); \
+		Value b = stackTop(), a = stack[stack.size() - 2]; \
 		if (a.isIntegral() && b.isIntegral() && b.isZero()) \
 			EXIT_WITH_ERROR("Division by Zero"); \
 	} while (false)
@@ -360,6 +427,7 @@ InterpretResult BirbVM::interpret() {
 				printf("\n");
 				break;
 			case OP_POP: stackPop(); break;
+			case OP_DUP: stackPush(stackTop()); break;
 			case OP_DEFGLOB:
 				defineGlobal(readConstant());
 				break;
@@ -382,6 +450,14 @@ InterpretResult BirbVM::interpret() {
 				break;
 			case OP_SETUPV:
 				setUpvalue(readVarOp());
+				break;
+			case OP_GETPROP:
+				res = readProperty(readConstant());
+				if (res != INTERPRET_OK) return res;
+				break;
+			case OP_SETPROP:
+				res = setProperty(readConstant());
+				if (res != INTERPRET_OK) return res;
 				break;
 			case OP_JMP:
 				jump = readFixedOp();
@@ -434,6 +510,14 @@ InterpretResult BirbVM::interpret() {
 				StringObject* name = (StringObject*) readConstant().val._obj;
 				ClassObject* cls = new ClassObject(name);
 				stackPush(Value(cls));
+				break;
+			}
+			case OP_METHOD: {
+				StringObject* name = (StringObject*) readConstant().val._obj;
+				ClassObject* cls = (ClassObject*) stack[stack.size() - 2].val._obj;
+				Value method = stackTop();
+				cls->methods[name] = method;
+				stackPop();
 				break;
 			}
 			case OP_RETURN:

@@ -14,6 +14,7 @@
 #define BIRB_VM_FRAME_MAX 2048
 
 struct GC;
+struct ClassObject;
 struct ClosureObject;
 struct NativeObject;
 struct Parser;
@@ -72,6 +73,8 @@ struct BirbVM {
 	void setLocal(size_t loc);
 	void readUpvalue(size_t loc);
 	void setUpvalue(size_t loc);
+	InterpretResult readProperty(Value prop);
+	InterpretResult setProperty(Value prop);
 
 	UpvalueObject* captureUpvalue(size_t stackSlot);
 	void closeUpvalue(size_t start);
@@ -79,6 +82,7 @@ struct BirbVM {
 
 	InterpretResult call(ClosureObject* f, int argc);
 	InterpretResult callNative(NativeObject* n, int argc);
+	InterpretResult callClass(ClassObject* c, int argc);
 	InterpretResult callVal(Value v, int argc);
 
 	InterpretResult tail(ClosureObject* f, int argc);

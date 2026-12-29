@@ -69,6 +69,8 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 			return debugInstSimple("OP_PRINT", offset);
 		case OP_POP:
 			return debugInstSimple("OP_POP", offset);
+		case OP_DUP:
+			return debugInstSimple("OP_DUP", offset);
 		case OP_DEFGLOB:
 			return debugInstConstant("OP_DEFGLOB", chunk, offset);
 		case OP_GETGLOB:
@@ -82,7 +84,11 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 		case OP_GETUPV:
 			return debugInstVarInt("OP_GETUPV", chunk, offset);
 		case OP_SETUPV:
-			return debugInstVarInt("OP_SETUPV", chunk, offset);
+			return debugInstConstant("OP_SETUPV", chunk, offset);
+		case OP_GETPROP:
+			return debugInstConstant("OP_GETPROP", chunk, offset);
+		case OP_SETPROP:
+			return debugInstVarInt("OP_SETPROP", chunk, offset);
 		case OP_JMP:
 			return debugInstJump("OP_JMP", chunk, offset);
 		case OP_J_TRUE:
@@ -101,6 +107,8 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 			return debugInstSimple("OP_CLOSE_UPVALUE", offset);
 		case OP_CLASS:
 			return debugInstConstant("OP_CLASS", chunk, offset);
+		case OP_METHOD:
+			return debugInstConstant("OP_METHOD", chunk, offset);
 		default:
 			fprintf(stderr, "Unknown Opcode %d\n", inst);
 			return offset+1;

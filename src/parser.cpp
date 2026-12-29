@@ -27,7 +27,7 @@ ParseRule rules[] = {
 	[TOKEN_LT_BRACE] 		= {nullptr, 	nullptr,	PREC_NONE},
 	[TOKEN_RT_BRACE] 		= {nullptr, 	nullptr,	PREC_NONE},
 	[TOKEN_COMMA] 			= {nullptr,		nullptr,	PREC_NONE},
-	[TOKEN_PERIOD]			= {nullptr, 	nullptr,	PREC_NONE},
+	[TOKEN_PERIOD]			= {nullptr, 	P::dot,		PREC_MEMBER},
 	[TOKEN_COLON]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_SEMICOLON]		= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_PLUS] 			= {nullptr,		P::binary,	PREC_TERM},
@@ -69,7 +69,7 @@ ParseRule rules[] = {
 	[TOKEN_TAILOUT]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_CLASS]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_SUPER]			= {nullptr,		nullptr,	PREC_NONE},
-	[TOKEN_THIS]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_THIS]			= {P::ths,		nullptr,	PREC_NONE},
 	[TOKEN_PRINT]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_IDENTIFIER]		= {P::variable,	nullptr,	PREC_NONE},
 	[TOKEN_INTEGER]			= {P::integer,	nullptr,	PREC_NONE},	
@@ -371,7 +371,7 @@ void Parser::varGet(Token tok) {
 		getter = OP_GETGLOB;
 		setter = OP_SETGLOB;
 		StringObject* ob = (StringObject*) currentChunk()->values[arg].val._obj;
-		isConst = (known_constants.find(ob) != known_constants.end());
+		isConst = (knownConstants.find(ob) != knownConstants.end());
 	}
 
 	InstCode op;
@@ -420,10 +420,10 @@ size_t Parser::varName(const char* message, bool constant) {
 	} else {
 		size_t iden = identifierConstant();
 		StringObject* ob = (StringObject*) currentChunk()->values[iden].val._obj;
-		if (known_constants.find(ob) != known_constants.end()) {
+		if (knownConstants.find(ob) != knownConstants.end()) {
 			error("Redeclaration of constant variable.");
 		}
-		if (constant) known_constants.insert(ob);
+		if (constant) knownConstants.insert(ob);
 		return iden;
 	}
 }
@@ -479,10 +479,10 @@ size_t Parser::clsName(const char* message, bool constant) {
 		return iden;
 	} else {
 		StringObject* ob = (StringObject*) currentChunk()->values[iden].val._obj;
-		if (known_constants.find(ob) != known_constants.end()) {
+		if (knownConstants.find(ob) != knownConstants.end()) {
 			error("Redeclaration of constant variable.");
 		}
-		if (constant) known_constants.insert(ob);
+		if (constant) knownConstants.insert(ob);
 		return iden;
 	}
 }
@@ -490,11 +490,32 @@ size_t Parser::clsName(const char* message, bool constant) {
 void Parser::clsDecl(bool constant) {
 	size_t glob = clsName("Expect class name.", constant);
 	compiler->initialised();
-	// class defn
 	writeConstant(OP_CLASS, glob);
 	varDefine(glob);
+	Token className = previous;
+
+	ClassCompiler cc {this};
+	classCompilers.push_back(&cc);
+	classCompiler = &cc;
+
+	varGet(className);
 	consume(TOKEN_LT_BRACE, "Expect '{' before class body.");
+	while (!check(TOKEN_RT_BRACE) && !check(TOKEN_EOF)) {
+		method();
+	}
 	consume(TOKEN_RT_BRACE, "Expect '}' after class body.");
+	writeByte(OP_POP);
+
+	classCompilers.pop_back();
+	if (classCompilers.empty()) classCompiler = nullptr;
+	else classCompiler = classCompilers.back();
+}
+
+void Parser::method() {
+	consume(TOKEN_IDENTIFIER, "Expect method name.");
+	size_t name = identifierConstant();
+	function(FNTYPE_METHOD);
+	writeConstant(OP_METHOD, name);
 }
 
 void Parser::call() {
@@ -540,6 +561,32 @@ void Parser::tailStmt() {
 	currentChunk()->code[loc] = OP_TAIL;
 	consume(TOKEN_SEMICOLON, "Expected ';' after return call");
 	writeByte(OP_RETURN);
+}
+
+void Parser::dot() {
+	consume(TOKEN_IDENTIFIER, "Expect property name after '.' operator.");
+	size_t arg = identifierConstant();
+
+	InstCode op;
+	if (assignFlag && match(TOKEN_EQUAL)) {
+		expr();
+		writeConstant(OP_SETPROP, arg);
+	} else if (assignFlag && (op = inPlaceOperator())) {
+		writeByte(OP_DUP);
+		writeConstant(OP_GETPROP, arg);
+		expr();
+		writeByte(op);
+		writeConstant(OP_SETPROP, arg);
+	} else {
+		writeConstant(OP_GETPROP, arg);
+	}
+}
+
+void Parser::ths() {
+	if (classCompiler == nullptr) {
+		return error("Invocation of 'this' outside class.");
+	}
+	variable();
 }
 
 size_t Parser::identifierConstant() {

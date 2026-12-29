@@ -11,6 +11,7 @@
 
 struct Compiler;
 struct Chunk;
+struct ClassCompiler;
 struct FunctionObject;
 struct Scanner;
 struct StringObject;
@@ -40,8 +41,10 @@ struct Parser {
 	Token previous;
 
 	std::vector<Compiler*> compilers;
-	std::unordered_set<StringObject*> known_constants;
+	std::vector<ClassCompiler*> classCompilers;
+	std::unordered_set<StringObject*> knownConstants;
 	Compiler* compiler;
+	ClassCompiler* classCompiler = nullptr;
 	Scanner* scanner;
 
 	int flagError = 0;
@@ -85,11 +88,15 @@ struct Parser {
 
 	size_t clsName(const char* message, bool constant);
 	void clsDecl(bool constant = false);
+	void method();
 
 	void call();
 	size_t args();
 	void returnStmt();
 	void tailStmt();
+
+	void dot();
+	void ths();
 
 	size_t identifierConstant();
 	size_t identifierConstant(Token* tok);

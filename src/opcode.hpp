@@ -43,6 +43,7 @@ typedef enum {
 	OP_PRINT,
 
 	OP_POP,
+	OP_DUP,
 
 	OP_DEFGLOB,
 	OP_GETGLOB,
@@ -53,6 +54,9 @@ typedef enum {
 
 	OP_GETUPV,
 	OP_SETUPV,
+
+	OP_GETPROP,
+	OP_SETPROP,
 
 	OP_JMP,
 	OP_J_TRUE,
@@ -66,6 +70,7 @@ typedef enum {
 	OP_CLOSE_UPVALUE,
 
 	OP_CLASS,
+	OP_METHOD,
 } OpCode;
 
 #endif

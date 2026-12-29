@@ -13,8 +13,8 @@ Compiler::Compiler(Parser* p, FunctionType t) {
 	function = new FunctionObject(t);
 
 	locals.push_back({
-		{std::string::iterator(), TOKEN_IDENTIFIER, 0, 0}, 
-		0, false
+		{std::string::iterator(), TOKEN_IDENTIFIER, 0, 0},
+		0, true
 	});
 
 	if (t == FNTYPE_FN) {
@@ -68,6 +68,10 @@ void Compiler::addLocal(Token t, bool constant) {
 }
 
 size_t Compiler::findLocal(Token tok) {
+	if (tok.type == TOKEN_THIS) {
+		if (function->type == FNTYPE_METHOD) return 0;
+		return SZ_NOTFOUND;
+	}
 	for (std::vector<Local>::reverse_iterator it = locals.rbegin(); it != locals.rend(); it++) {
 		if (tok.equal(it->name)) {
 			if (it->depth == LOCAL_UNINT) {

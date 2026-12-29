@@ -62,4 +62,8 @@ struct Compiler {
 	void initialised();
 };
 
+struct ClassCompiler {
+	Parser* parser;
+};
+
 #endif
