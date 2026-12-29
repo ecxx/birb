@@ -523,6 +523,7 @@ void Parser::call() {
 	uint8_t argc = args();
 	compiler->lastCall = currentChunk()->code.size();
 	writeByte(OP_CALL, argc);
+	compiler->lastCallEnd = currentChunk()->code.size();
 }
 
 size_t Parser::args() {
@@ -560,11 +561,13 @@ void Parser::tailStmt() {
 		return error("Tailout statement invalid in initialiser method.");
 
 	parsePrecedence(PREC_MEMBER);
-	size_t loc = currentChunk()->code.size() - 2;
-	if (currentChunk()->code.size() < 2 || compiler->lastCall != loc) {
-		error("Invalid tailout expression.");
+	if (compiler->lastCallEnd != currentChunk()->code.size()) {
+		return error("Invalid tailout expression.");
 	}
-	currentChunk()->code[loc] = OP_TAIL;
+	if (currentChunk()->code[compiler->lastCall] == OP_CALL)
+		currentChunk()->code[compiler->lastCall] = OP_TAIL;
+	else if (currentChunk()->code[compiler->lastCall] == OP_INVOKE)
+		currentChunk()->code[compiler->lastCall] = OP_INVOKE_TAIL;
 	consume(TOKEN_SEMICOLON, "Expected ';' after return call");
 	writeByte(OP_RETURN);
 }
@@ -594,10 +597,10 @@ void Parser::dot() {
 		writeConstant(OP_SETPROP, arg);
 	} else if (match(TOKEN_LT_PEREN)) {
 		uint8_t argc = args();
-		//TODO: add tailout support for invocations
-		//compiler->lastCall = currentChunk()->code.size();
+		compiler->lastCall = currentChunk()->code.size();
 		writeConstant(OP_INVOKE, arg);
 		writeByte(argc);
+		compiler->lastCallEnd = currentChunk()->code.size();
 	} else {
 		writeConstant(OP_GETPROP, arg);
 	}

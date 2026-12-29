@@ -36,6 +36,7 @@ struct Compiler {
 	size_t activeLoopExit;
 
 	size_t lastCall = -1;
+	size_t lastCallEnd = -1;
 
 	FunctionObject* function = nullptr;
 

@@ -201,36 +201,6 @@ InterpretResult BirbVM::setProperty(Value prop) {
 	return INTERPRET_OK;
 }
 
-InterpretResult BirbVM::invokeFromClass(ClassObject* cls, StringObject* name, int argc) {
-	auto met = cls->methods.find(name);
-	if (met == cls->methods.end()) {
-		runtimeError("Undefined property %s.", name->str.c_str());
-		return INTERPRET_RUNTIME_ERROR;
-	}
-	return callVal(met->second, argc);
-}
-
-InterpretResult BirbVM::invoke(Value prop, int argc) {
-	Object* o = prop.val._obj;
-	StringObject* property = (StringObject*) o;
-
-	Value target = stack[stack.size() - argc - 1]; 
-	if (target.type != VALUE_OBJECT || target.val._obj->type != OBJ_INSTANCE) {
-		runtimeError("Invalid target of '.' operator.");
-		return INTERPRET_RUNTIME_ERROR;
-	}
-
-	InstanceObject* inst = (InstanceObject*) target.val._obj;
-
-	auto field = inst->fields.find(property);
-	if (field != inst->fields.end()) {
-		stack[stack.size() - argc - 1] = field->second;
-		return callVal(field->second, argc);
-	}
-
-	return invokeFromClass(inst->cls, property, argc);
-}
-
 UpvalueObject* BirbVM::captureUpvalue(size_t stackSlot) {
 	if (upvalues.find(stackSlot) == upvalues.end()) {
 		UpvalueObject* uv = new UpvalueObject(stackSlot);
@@ -332,6 +302,20 @@ InterpretResult BirbVM::callVal(Value v, int argc) {
 	return INTERPRET_RUNTIME_ERROR;
 }
 
+InterpretResult BirbVM::tailClass(ClassObject* cls, int argc) {
+	size_t callee = stack.size() - argc - 1;
+	InstanceObject* inst = new InstanceObject(cls);
+	stack[callee] = Value(inst);
+
+	if (cls->init != nullptr) return tail(cls->init, argc);
+	
+	if (argc != 0) {
+		runtimeError("Class <%s> expected 0 arguments but got %d.", cls->name->str.c_str(), argc);
+		return INTERPRET_RUNTIME_ERROR;
+	}
+	return INTERPRET_OK;
+}
+
 InterpretResult BirbVM::tail(ClosureObject* cl, int argc) {
 	FunctionObject* fn = cl->function;
 	if (fn->arity != argc) {
@@ -363,17 +347,84 @@ InterpretResult BirbVM::tail(ClosureObject* cl, int argc) {
 }
 
 InterpretResult BirbVM::tailVal(Value v, int argc) {
-	if (v.type != VALUE_OBJECT) goto vm_callval_exit_error;
-	switch (v.val._obj->type) {
-		case OBJ_CLOSURE:
-			return tail((ClosureObject*)v.val._obj, argc);
-		case OBJ_NATIVE: {}
-			return callNative((NativeObject*)v.val._obj, argc);
-		default: break;
+	if (v.type == VALUE_OBJECT) {
+		switch (v.val._obj->type) {
+			case OBJ_CLOSURE:
+				return tail((ClosureObject*)v.val._obj, argc);
+			case OBJ_BOUND_METHOD: {
+				BoundMethodObject* met = (BoundMethodObject*) v.val._obj;
+				stack[stack.size() - argc - 1] = Value(met->inst);
+				return tail(met->method, argc);
+			}
+			case OBJ_CLASS: 
+				return tailClass((ClassObject*)v.val._obj, argc);
+			case OBJ_NATIVE:
+				return callNative((NativeObject*)v.val._obj, argc);
+			default: break;
+		}
 	}
-vm_callval_exit_error:
 	runtimeError("Attempted a call on a non-callable value.");
 	return INTERPRET_RUNTIME_ERROR;
+}
+
+InterpretResult BirbVM::invokeFromClass(ClassObject* cls, StringObject* name, int argc) {
+	auto met = cls->methods.find(name);
+	if (met == cls->methods.end()) {
+		runtimeError("Undefined property %s.", name->str.c_str());
+		return INTERPRET_RUNTIME_ERROR;
+	}
+	return callVal(met->second, argc);
+}
+
+InterpretResult BirbVM::invoke(Value prop, int argc) {
+	Object* o = prop.val._obj;
+	StringObject* property = (StringObject*) o;
+
+	Value target = stack[stack.size() - argc - 1]; 
+	if (target.type != VALUE_OBJECT || target.val._obj->type != OBJ_INSTANCE) {
+		runtimeError("Invalid target of '.' operator.");
+		return INTERPRET_RUNTIME_ERROR;
+	}
+
+	InstanceObject* inst = (InstanceObject*) target.val._obj;
+
+	auto field = inst->fields.find(property);
+	if (field != inst->fields.end()) {
+		stack[stack.size() - argc - 1] = field->second;
+		return callVal(field->second, argc);
+	}
+
+	return invokeFromClass(inst->cls, property, argc);
+}
+
+InterpretResult BirbVM::tailInvokeFromClass(ClassObject* cls, StringObject* name, int argc) {
+	auto met = cls->methods.find(name);
+	if (met == cls->methods.end()) {
+		runtimeError("Undefined property %s.", name->str.c_str());
+		return INTERPRET_RUNTIME_ERROR;
+	}
+	return tailVal(met->second, argc);
+}
+
+InterpretResult BirbVM::tailInvoke(Value prop, int argc) {
+	Object* o = prop.val._obj;
+	StringObject* property = (StringObject*) o;
+
+	Value target = stack[stack.size() - argc - 1]; 
+	if (target.type != VALUE_OBJECT || target.val._obj->type != OBJ_INSTANCE) {
+		runtimeError("Invalid target of '.' operator.");
+		return INTERPRET_RUNTIME_ERROR;
+	}
+
+	InstanceObject* inst = (InstanceObject*) target.val._obj;
+
+	auto field = inst->fields.find(property);
+	if (field != inst->fields.end()) {
+		stack[stack.size() - argc - 1] = field->second;
+		return tailVal(field->second, argc);
+	}
+
+	return tailInvokeFromClass(inst->cls, property, argc);
 }
 
 InterpretResult BirbVM::interpret() {
@@ -559,6 +610,12 @@ InterpretResult BirbVM::interpret() {
 				val = readConstant();
 				jump = nextByte();
 				res = invoke(val, jump);
+				if (res != INTERPRET_OK) return res;
+				break;
+			case OP_INVOKE_TAIL:
+				val = readConstant();
+				jump = nextByte();
+				res = tailInvoke(val, jump);
 				if (res != INTERPRET_OK) return res;
 				break;
 			case OP_RETURN:

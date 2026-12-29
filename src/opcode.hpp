@@ -72,6 +72,7 @@ typedef enum {
 	OP_CLASS,
 	OP_METHOD,
 	OP_INVOKE,
+	OP_INVOKE_TAIL,
 } OpCode;
 
 #endif
