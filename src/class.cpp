@@ -10,11 +10,11 @@ ClassObject::ClassObject(StringObject* n) : Object(OBJ_CLASS) {
 }
 
 void ClassObject::printDef(FILE* fd) {
-	fprintf(fd, "Class <%p> [%s]", (void*)this, name->str.c_str());
+	fprintf(fd, "Class <%p> [%s]", (void*)this, name->toString());
 }
 
 void ClassObject::printVal(FILE* fd) {
-	fprintf(fd, "<Class %s>", name->str.c_str());
+	fprintf(fd, "<Class %s>", name->toString());
 }
 
 void ClassObject::trace(GC* gc) {
@@ -32,11 +32,11 @@ InstanceObject::InstanceObject(ClassObject* c) : Object(OBJ_INSTANCE) {
 }
 
 void InstanceObject::printDef(FILE* fd) {
-	fprintf(fd, "Instance <%p> [of %s]", (void*)this, cls->name->str.c_str());
+	fprintf(fd, "Instance <%p> [of %s]", (void*)this, cls->name->toString());
 }
 
 void InstanceObject::printVal(FILE* fd) {
-	fprintf(fd, "<%s Object>", cls->name->str.c_str());
+	fprintf(fd, "<%s Object>", cls->name->toString());
 }
 
 void InstanceObject::trace(GC* gc) {

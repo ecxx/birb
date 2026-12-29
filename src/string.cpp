@@ -58,3 +58,7 @@ Value StringObject::opGreater(Value other) {
 	StringObject* s = (StringObject*) ob;
 	return (str.compare(s->str) > 0);
 }
+
+const char* StringObject::toString() const {
+	return str.c_str();
+}

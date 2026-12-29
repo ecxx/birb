@@ -25,9 +25,9 @@ void FunctionObject::printDef(FILE* fd) {
 	} else if (name == nullptr) {
 		fprintf(fd, "Obj Anonymous Fn <%p>", (void*)this);
 	} else if (className == nullptr) {
-		fprintf(fd, "Obj Fn <%p> [%s]", (void*)this, name->str.c_str());
+		fprintf(fd, "Obj Fn <%p> [%s]", (void*)this, name->toString());
 	} else {
-		fprintf(fd, "Obj Method <%p> [%s.%s]", (void*)this, className->str.c_str(), name->str.c_str());
+		fprintf(fd, "Obj Method <%p> [%s.%s]", (void*)this, className->toString(), name->toString());
 	}
 }
 
@@ -37,9 +37,9 @@ void FunctionObject::printVal(FILE* fd) {
 	} else if (name == nullptr) {
 		fprintf(fd, "<Anonymous Fn %p>", (void*)this);
 	} else if (className == nullptr) {
-		fprintf(fd, "<Fn %s>", name->str.c_str());
+		fprintf(fd, "<Fn %s>", name->toString());
 	} else {
-		fprintf(fd, "<Method %s.%s>", className->str.c_str(), name->str.c_str());
+		fprintf(fd, "<Method %s.%s>", className->toString(), name->toString());
 	}
 }
 

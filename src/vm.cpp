@@ -179,7 +179,7 @@ InterpretResult BirbVM::readProperty(Value prop) {
 		stackPush(Value(bind));
 		return INTERPRET_OK;
 	}
-	runtimeError("Undefined property %s.", property->str.c_str());
+	runtimeError("Undefined property %s.", property->toString());
 	return INTERPRET_RUNTIME_ERROR;
 }
 
@@ -233,10 +233,10 @@ InterpretResult BirbVM::callClosure(ClosureObject* cl, int argc) {
 	if (fn->arity != argc) {
 		if (fn->className != nullptr) {
 			runtimeError("Function <%s.%s> expected %d arguments but got %d.", 
-				fn->className->str.c_str(), fn->name->str.c_str(), fn->arity, argc);
+				fn->className->toString(), fn->name->toString(), fn->arity, argc);
 		} else if (fn->name != nullptr) {
 			runtimeError("Function <%s> expected %d arguments but got %d.", 
-				fn->name->str.c_str(), fn->arity, argc);
+				fn->name->toString(), fn->arity, argc);
 		} else {
 			runtimeError("Function expected %d arguments but got %d.", 
 				fn->arity, argc);
@@ -256,10 +256,10 @@ InterpretResult BirbVM::tailClosure(ClosureObject* cl, int argc) {
 	if (fn->arity != argc) {
 		if (fn->className != nullptr) {
 			runtimeError("Function <%s.%s> expected %d arguments but got %d.", 
-				fn->className->str.c_str(), fn->name->str.c_str(), fn->arity, argc);
+				fn->className->toString(), fn->name->toString(), fn->arity, argc);
 		} else if (fn->name != nullptr) {
 			runtimeError("Function <%s> expected %d arguments but got %d.", 
-				fn->name->str.c_str(), fn->arity, argc);
+				fn->name->toString(), fn->arity, argc);
 		} else {
 			runtimeError("Function expected %d arguments but got %d.", 
 				fn->arity, argc);
@@ -319,7 +319,7 @@ InterpretResult BirbVM::callClass(ClassObject* cls, int argc, bool isTailCall) {
 	if (cls->init != nullptr) return call(cls->init, argc, isTailCall);
 	
 	if (argc != 0) {
-		runtimeError("Class <%s> expected 0 arguments but got %d.", cls->name->str.c_str(), argc);
+		runtimeError("Class <%s> expected 0 arguments but got %d.", cls->name->toString(), argc);
 		return INTERPRET_RUNTIME_ERROR;
 	}
 	return INTERPRET_OK;
@@ -349,7 +349,7 @@ InterpretResult BirbVM::callVal(Value v, int argc, bool isTailCall) {
 InterpretResult BirbVM::invokeFromClass(ClassObject* cls, StringObject* name, int argc, bool isTailCall) {
 	auto met = cls->methods.find(name);
 	if (met == cls->methods.end()) {
-		runtimeError("Undefined property %s.", name->str.c_str());
+		runtimeError("Undefined property %s.", name->toString());
 		return INTERPRET_RUNTIME_ERROR;
 	}
 	return callVal(met->second, argc, isTailCall);
@@ -635,7 +635,7 @@ void BirbVM::runtimeError(const char* format, ...) {
 		} else if (func->name == nullptr) {
 			fprintf(stderr, "anonymous function\n");
 		} else {
-			fprintf(stderr, "fn <%s>\n", func->name->str.c_str());
+			fprintf(stderr, "fn <%s>\n", func->name->toString());
 		}
 
 	}
