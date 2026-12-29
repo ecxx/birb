@@ -1,5 +1,6 @@
 #include "value.hpp"
 
+#include "literal.hpp"
 #include "object.hpp"
 
 Value::Value() {}
@@ -24,14 +25,14 @@ Value::Value(bool b) {
 	val._bool = b;
 }
 
+Value::Value(uint32_t c) {
+	type = VALUE_CHAR;
+	val._char = c;
+}
+
 Value::Value(Object* o) {
 	type = VALUE_OBJECT;
 	val._obj = o;
-}
-
-Value::Value(Value* v) {
-	type = v->type;
-	val = v->val;
 }
 
 void Value::printDef(FILE* fd) {
@@ -42,6 +43,8 @@ void Value::printDef(FILE* fd) {
 			fprintf(fd, "Int [%lld]", val._int); break;
 		case VALUE_BOOL:
 			fprintf(fd, "Bool [%s]", val._bool ? "True" : "False"); break;
+		case VALUE_CHAR:
+			fprintf(fd, "Char [U+%04X]", val._char); break;
 		case VALUE_NIL:
 			fprintf(fd, "nil []"); break;
 		case VALUE_OBJECT:
@@ -59,6 +62,12 @@ void Value::printVal(FILE* fd) {
 			fprintf(fd, "%lld", val._int); break;
 		case VALUE_BOOL:
 			fprintf(fd, "%s", val._bool ? "True" : "False"); break;
+		case VALUE_CHAR: {
+			std::string bytes;
+			literal::encodeUtf8(val._char, bytes);
+			fwrite(bytes.data(), 1, bytes.size(), fd);
+			break;
+		}
 		case VALUE_NIL:
 			fprintf(fd, "nil"); break;
 		case VALUE_OBJECT:
@@ -74,6 +83,7 @@ bool Value::operator==(Value other) {
 		case VALUE_DOUBLE: return val._flt == other.val._flt;
 		case VALUE_INT: return val._int == other.val._int;
 		case VALUE_BOOL: return val._bool == other.val._bool;
+		case VALUE_CHAR: return val._char == other.val._char;
 		case VALUE_NIL: return true;
 		case VALUE_OBJECT: return val._obj == other.val._obj;
 		default: return false;
@@ -86,6 +96,7 @@ bool Value::operator==(const Value& other) const {
 		case VALUE_DOUBLE: return val._flt == other.val._flt;
 		case VALUE_INT: return val._int == other.val._int;
 		case VALUE_BOOL: return val._bool == other.val._bool;
+		case VALUE_CHAR: return val._char == other.val._char;
 		case VALUE_NIL: return true;
 		case VALUE_OBJECT: return val._obj == other.val._obj;
 		default: return false;
@@ -100,6 +111,8 @@ bool Value::truthValue() {
 			return (val._int != 0LL);
 		case VALUE_BOOL:
 			return (val._bool);
+		case VALUE_CHAR:
+			return (val._char != 0U);
 		case VALUE_NIL:
 			return false;
 		default:
@@ -112,18 +125,20 @@ bool Value::isZero() {
 		case VALUE_INT: return (val._int == 0LL);
 		case VALUE_DOUBLE: return (val._flt == 0.0);
 		case VALUE_BOOL: return (!val._bool);
+		case VALUE_CHAR: return (val._char == 0U);
 		default: return false;
 	}
 }
 
 bool Value::isIntegral() {
-	return type == VALUE_INT || type == VALUE_BOOL;
+	return type == VALUE_INT || type == VALUE_BOOL || type == VALUE_CHAR;
 }
 
 long long Value::integerValue() {
 	switch (type) {
-		case VALUE_INT: return val._int; break;
-		case VALUE_BOOL: return val._bool ? 1LL : 0LL; break;
+		case VALUE_INT: return val._int;
+		case VALUE_BOOL: return val._bool ? 1LL : 0LL;
+		case VALUE_CHAR: return (long long)val._char;
 		default: return 0;
 	}
 }
@@ -134,6 +149,7 @@ size_t Value::hash() const {
 		case VALUE_INT: return hash ^ std::hash<long long>{}(val._int);
 		case VALUE_DOUBLE: return hash ^ std::hash<double>{}(val._flt == 0.0 ? 0.0 : val._flt);
 		case VALUE_BOOL: return hash ^ std::hash<bool>{}(val._bool);
+		case VALUE_CHAR: return hash ^ std::hash<uint32_t>{}(val._char);
 		case VALUE_OBJECT: return hash ^ std::hash<Object*>{}(val._obj);
 		default: return hash;
 	}
@@ -153,6 +169,7 @@ Value Value::opLogicNot() {
 		case VALUE_DOUBLE: return Value(val._flt == 0.0);
 		case VALUE_INT: return Value(val._int == 0LL);
 		case VALUE_BOOL: return Value(!val._bool);
+		case VALUE_CHAR: return Value(val._char == 0U);
 		case VALUE_NIL: return Value(true);
 		default:\
 			return ERROR_VALUE;\
@@ -163,6 +180,7 @@ Value Value::opBinaryNot() {
 	switch (type) {
 		case VALUE_INT: return Value(~(val._int));
 		case VALUE_BOOL: return Value(val._bool ? 0LL : 1LL);
+		case VALUE_CHAR: return Value(~(val._char));
 		default: return ERROR_VALUE;
 	}
 }
@@ -176,6 +194,8 @@ Value Value::fn(long long other) {\
 			return Value(val._int op other);\
 		case VALUE_BOOL:\
 			return Value(((long long)val._bool) op other);\
+		case VALUE_CHAR:\
+			return Value((long long)val._char op other);\
 		default:\
 			return ERROR_VALUE;\
 	}\
@@ -189,6 +209,8 @@ Value Value::fn(double other) {\
 			return Value(((double)val._int) op other);\
 		case VALUE_BOOL:\
 			return Value(((double)val._bool) op other);\
+		case VALUE_CHAR:\
+			return Value((double)val._char op other);\
 		default:\
 			return ERROR_VALUE;\
 	}\
@@ -203,6 +225,24 @@ Value Value::fn(bool other) {\
 			return Value(val._int op (long long)other);\
 		case VALUE_BOOL:\
 			return Value((bool)(val._bool op other));\
+		case VALUE_CHAR:\
+			return Value(((long long)val._char) op (long long)other);\
+		default:\
+			return ERROR_VALUE;\
+	}\
+}
+
+#define VALUE_BIN_OP_CHAR(fn,op) \
+Value Value::fn(uint32_t other) {\
+	switch (type) {\
+		case VALUE_DOUBLE:\
+			return Value(val._flt op (double)other);\
+		case VALUE_INT:\
+			return Value(val._int op (long long)other);\
+		case VALUE_BOOL:\
+			return Value(((long long)val._bool) op (long long)other);\
+		case VALUE_CHAR:\
+			return Value(((long long)val._char) op ((long long)other));\
 		default:\
 			return ERROR_VALUE;\
 	}\
@@ -218,6 +258,8 @@ Value Value::fn(Value other) {\
 			return fn(other.val._int);\
 		case VALUE_BOOL:\
 			return fn(other.val._bool);\
+		case VALUE_CHAR:\
+			return fn(other.val._char);\
 		default:\
 			return ERROR_VALUE;\
 	}\
@@ -225,6 +267,8 @@ Value Value::fn(Value other) {\
 
 #define VALUE_BIN_OP_COERCE_INT(fn, op) \
 Value Value::fn(Value va) {\
+	if (!isIntegral()) return ERROR_VALUE;\
+	if (!va.isIntegral()) return ERROR_VALUE;\
 	long long self = integerValue(), other = va.integerValue();\
 	return Value(self op other);\
 }
@@ -233,6 +277,7 @@ Value Value::fn(Value va) {\
 VALUE_BIN_OP_INT(fn, op)\
 VALUE_BIN_OP_FLT(fn, op)\
 VALUE_BIN_OP_BOOL(fn, op)\
+VALUE_BIN_OP_CHAR(fn, op)\
 VALUE_BIN_OP_CON(fn, op)
 
 VALUE_BIN_OP(opPlus, +)
@@ -258,6 +303,7 @@ VALUE_BIN_OP_COERCE_INT(opRShift, >>)
 #undef VALUE_BIN_OP_INT
 #undef VALUE_BIN_OP_FLT
 #undef VALUE_BIN_OP_BOOL
+#undef VALUE_BIN_OP_CHAR
 #undef VALUE_BIN_OP_CON
 #undef VALUE_BIN_OP
 #undef VALUE_BIN_OP_COERCE_INT

@@ -3,6 +3,7 @@
 #include "gc.hpp"
 
 #include "closure.hpp"
+#include "string.hpp"
 #include "object.hpp"
 #include "value.hpp"
 #include "vm.hpp"

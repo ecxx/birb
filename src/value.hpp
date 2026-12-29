@@ -12,6 +12,7 @@ typedef enum {
 	VALUE_NIL,
 	VALUE_INT,
 	VALUE_DOUBLE,
+	VALUE_CHAR,
 	VALUE_BOOL,
 	VALUE_OBJECT,
 } ValueType;
@@ -22,6 +23,7 @@ struct Value {
 		long long _int;
 		double _flt;
 		bool _bool;
+		uint32_t _char;
 		Object* _obj;
 	} val;
 
@@ -30,8 +32,8 @@ struct Value {
 	Value(long long i);
 	Value(double f);
 	Value(bool b);
+	Value(uint32_t c);
 	Value(Object* o);
-	Value(Value* v);
 
 	void printDef(FILE* fd = stdout);
 	void printVal(FILE* fd = stdout);
@@ -54,6 +56,7 @@ struct Value {
 	Value f(long long other);\
 	Value f(double other);\
 	Value f(bool other);\
+	Value f(uint32_t other);\
 	Value f(Value other);
 
 	BINARY_OP_HEADERS(opPlus)

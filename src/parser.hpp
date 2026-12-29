@@ -109,6 +109,7 @@ struct Parser {
 	void integer();
 	void decimal();
 	void string();
+	void character();
 
 	Token advance();
 	bool match(TokenType type);

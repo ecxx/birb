@@ -8,6 +8,7 @@
 #include "chunk.hpp"
 #include "compiler.hpp"
 #include "function.hpp"
+#include "literal.hpp"
 #include "scanner.hpp"
 #include "string.hpp"
 #include "value.hpp"
@@ -75,7 +76,7 @@ ParseRule rules[] = {
 	[TOKEN_INTEGER]			= {P::integer,	nullptr,	PREC_NONE},	
 	[TOKEN_FLOAT]			= {P::decimal,	nullptr,	PREC_NONE},
 	[TOKEN_STRING]			= {P::string,	nullptr,	PREC_NONE},
-	[TOKEN_CHAR]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_CHAR]			= {P::character,nullptr,	PREC_NONE},
 	[TOKEN_TRUE]			= {P::literal,	nullptr,	PREC_NONE},
 	[TOKEN_FALSE]			= {P::literal,	nullptr,	PREC_NONE},
 	[TOKEN_NIL]				= {P::literal,	nullptr,	PREC_NONE},
@@ -651,14 +652,23 @@ void Parser::decimal() {
 }
 
 void Parser::string() {
-	Object *obj = StringObject::intern(
-		previous.start+1, 
-		previous.start+previous.length-1
-	);
+	std::string temp = "";
+	LiteralResult res = literal::decodeString(previous, temp);
+	if (res != LIT_OK) {
+		return error(literal::getErrorMessage(res));
+	}
+	Object *obj = StringObject::intern(temp.begin(), temp.end());
 	writeConstant(Value(obj));
 }
 
-
+void Parser::character() {
+	uint32_t chr = 0;
+	LiteralResult res = literal::decodeCharacter(previous, chr);
+	if (res != LIT_OK) {
+		return error(literal::getErrorMessage(res));
+	}
+	writeConstant(Value(chr));
+}
 
 Token Parser::advance() {
 	previous = current;
