@@ -82,20 +82,19 @@ struct BirbVM {
 	void closeUpvalue(size_t start);
 	void closeUpvaluesAbove(size_t minimum);
 
-	InterpretResult call(ClosureObject* f, int argc);
+	// next objective: simplify this mess of a function collection
+
+	InterpretResult callClosure(ClosureObject* f, int argc);
+	InterpretResult tailClosure(ClosureObject* f, int argc);
+
+	InterpretResult call(ClosureObject* f, int argc, bool isTailCall);
 	InterpretResult callNative(NativeObject* n, int argc);
-	InterpretResult callClass(ClassObject* c, int argc);
-	InterpretResult callVal(Value v, int argc);
+	InterpretResult callClass(ClassObject* c, int argc, bool isTailCall);
 
-	InterpretResult tail(ClosureObject* f, int argc);
-	InterpretResult tailClass(ClassObject* c, int argc);
-	InterpretResult tailVal(Value v, int argc);
+	InterpretResult callVal(Value v, int argc, bool isTailCall);
 
-	InterpretResult invokeFromClass(ClassObject* cls, StringObject* name, int argc);
-	InterpretResult invoke(Value prop, int argc);
-
-	InterpretResult tailInvokeFromClass(ClassObject* cls, StringObject* name, int argc);
-	InterpretResult tailInvoke(Value prop, int argc);
+	InterpretResult invokeFromClass(ClassObject* cls, StringObject* name, int argc, bool isTailCall);
+	InterpretResult invoke(Value prop, int argc, bool isTailCall);
 
 	void registerNative(NativeObject* object);
 

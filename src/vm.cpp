@@ -228,10 +228,13 @@ void BirbVM::closeUpvaluesAbove(size_t minimum) {
 	for (size_t t : toErase) upvalues.erase(t);
 }
 
-InterpretResult BirbVM::call(ClosureObject* cl, int argc) {
+InterpretResult BirbVM::callClosure(ClosureObject* cl, int argc) {
 	FunctionObject* fn = cl->function;
 	if (fn->arity != argc) {
-		if (fn->name != nullptr) {
+		if (fn->className != nullptr) {
+			runtimeError("Function <%s.%s> expected %d arguments but got %d.", 
+				fn->className->str.c_str(), fn->name->str.c_str(), fn->arity, argc);
+		} else if (fn->name != nullptr) {
 			runtimeError("Function <%s> expected %d arguments but got %d.", 
 				fn->name->str.c_str(), fn->arity, argc);
 		} else {
@@ -248,78 +251,13 @@ InterpretResult BirbVM::call(ClosureObject* cl, int argc) {
 	return INTERPRET_OK;
 }
 
-InterpretResult BirbVM::callNative(NativeObject* fn, int argc) {
-	if (fn->arity != -1 && fn->arity != argc) {
-		if (!fn->name.empty()) {
-			runtimeError("Function <%s> expected %d arguments but got %d.", 
-				fn->name.c_str(), fn->arity, argc);
-		} else {
-			runtimeError("Function expected %d arguments but got %d.", 
-				fn->arity, argc);
-		}
-		return INTERPRET_RUNTIME_ERROR;
-	}
-	size_t callee = stack.size() - argc - 1;
-	if (!fn->function(this, argc, fn->userdata)) return INTERPRET_RUNTIME_ERROR;
-	Value result = stackPop();
-	stack.resize(callee);
-	stackPush(result);
-	return INTERPRET_OK;
-}
-
-InterpretResult BirbVM::callClass(ClassObject* cls, int argc) {
-	size_t callee = stack.size() - argc - 1;
-	InstanceObject* inst = new InstanceObject(cls);
-	stack[callee] = Value(inst);
-
-	if (cls->init != nullptr) return call(cls->init, argc);
-	
-	if (argc != 0) {
-		runtimeError("Class <%s> expected 0 arguments but got %d.", cls->name->str.c_str(), argc);
-		return INTERPRET_RUNTIME_ERROR;
-	}
-	return INTERPRET_OK;
-}
-
-InterpretResult BirbVM::callVal(Value v, int argc) {
-	if (v.type == VALUE_OBJECT) {
-		switch (v.val._obj->type) {
-			case OBJ_CLOSURE:
-				return call((ClosureObject*)v.val._obj, argc);
-			case OBJ_NATIVE:
-				return callNative((NativeObject*)v.val._obj, argc);
-			case OBJ_CLASS: 
-				return callClass((ClassObject*)v.val._obj, argc);
-			case OBJ_BOUND_METHOD: {
-				BoundMethodObject* met = (BoundMethodObject*) v.val._obj;
-				stack[stack.size() - argc - 1] = Value(met->inst);
-				return call(met->method, argc);
-			}
-			default: break;
-		}
-	}
-	runtimeError("Attempted a call on a non-callable value.");
-	return INTERPRET_RUNTIME_ERROR;
-}
-
-InterpretResult BirbVM::tailClass(ClassObject* cls, int argc) {
-	size_t callee = stack.size() - argc - 1;
-	InstanceObject* inst = new InstanceObject(cls);
-	stack[callee] = Value(inst);
-
-	if (cls->init != nullptr) return tail(cls->init, argc);
-	
-	if (argc != 0) {
-		runtimeError("Class <%s> expected 0 arguments but got %d.", cls->name->str.c_str(), argc);
-		return INTERPRET_RUNTIME_ERROR;
-	}
-	return INTERPRET_OK;
-}
-
-InterpretResult BirbVM::tail(ClosureObject* cl, int argc) {
+InterpretResult BirbVM::tailClosure(ClosureObject* cl, int argc) {
 	FunctionObject* fn = cl->function;
 	if (fn->arity != argc) {
-		if (fn->name != nullptr) {
+		if (fn->className != nullptr) {
+			runtimeError("Function <%s.%s> expected %d arguments but got %d.", 
+				fn->className->str.c_str(), fn->name->str.c_str(), fn->arity, argc);
+		} else if (fn->name != nullptr) {
 			runtimeError("Function <%s> expected %d arguments but got %d.", 
 				fn->name->str.c_str(), fn->arity, argc);
 		} else {
@@ -346,20 +284,61 @@ InterpretResult BirbVM::tail(ClosureObject* cl, int argc) {
 	return INTERPRET_OK;
 }
 
-InterpretResult BirbVM::tailVal(Value v, int argc) {
+InterpretResult BirbVM::call(ClosureObject* f, int argc, bool isTailCall) {
+	if (isTailCall) {
+		return tailClosure(f, argc);
+	} else {
+		return callClosure(f, argc);
+	}
+}
+
+InterpretResult BirbVM::callNative(NativeObject* fn, int argc) {
+	if (fn->arity != -1 && fn->arity != argc) {
+		if (!fn->name.empty()) {
+			runtimeError("Function <%s> expected %d arguments but got %d.", 
+				fn->name.c_str(), fn->arity, argc);
+		} else {
+			runtimeError("Function expected %d arguments but got %d.", 
+				fn->arity, argc);
+		}
+		return INTERPRET_RUNTIME_ERROR;
+	}
+	size_t callee = stack.size() - argc - 1;
+	if (!fn->function(this, argc, fn->userdata)) return INTERPRET_RUNTIME_ERROR;
+	Value result = stackPop();
+	stack.resize(callee);
+	stackPush(result);
+	return INTERPRET_OK;
+}
+
+InterpretResult BirbVM::callClass(ClassObject* cls, int argc, bool isTailCall) {
+	size_t callee = stack.size() - argc - 1;
+	InstanceObject* inst = new InstanceObject(cls);
+	stack[callee] = Value(inst);
+
+	if (cls->init != nullptr) return call(cls->init, argc, isTailCall);
+	
+	if (argc != 0) {
+		runtimeError("Class <%s> expected 0 arguments but got %d.", cls->name->str.c_str(), argc);
+		return INTERPRET_RUNTIME_ERROR;
+	}
+	return INTERPRET_OK;
+}
+
+InterpretResult BirbVM::callVal(Value v, int argc, bool isTailCall) {
 	if (v.type == VALUE_OBJECT) {
 		switch (v.val._obj->type) {
 			case OBJ_CLOSURE:
-				return tail((ClosureObject*)v.val._obj, argc);
+				return call((ClosureObject*)v.val._obj, argc, isTailCall);
+			case OBJ_NATIVE:
+				return callNative((NativeObject*)v.val._obj, argc);
+			case OBJ_CLASS: 
+				return callClass((ClassObject*)v.val._obj, argc, isTailCall);
 			case OBJ_BOUND_METHOD: {
 				BoundMethodObject* met = (BoundMethodObject*) v.val._obj;
 				stack[stack.size() - argc - 1] = Value(met->inst);
-				return tail(met->method, argc);
+				return call(met->method, argc, isTailCall);
 			}
-			case OBJ_CLASS: 
-				return tailClass((ClassObject*)v.val._obj, argc);
-			case OBJ_NATIVE:
-				return callNative((NativeObject*)v.val._obj, argc);
 			default: break;
 		}
 	}
@@ -367,16 +346,16 @@ InterpretResult BirbVM::tailVal(Value v, int argc) {
 	return INTERPRET_RUNTIME_ERROR;
 }
 
-InterpretResult BirbVM::invokeFromClass(ClassObject* cls, StringObject* name, int argc) {
+InterpretResult BirbVM::invokeFromClass(ClassObject* cls, StringObject* name, int argc, bool isTailCall) {
 	auto met = cls->methods.find(name);
 	if (met == cls->methods.end()) {
 		runtimeError("Undefined property %s.", name->str.c_str());
 		return INTERPRET_RUNTIME_ERROR;
 	}
-	return callVal(met->second, argc);
+	return callVal(met->second, argc, isTailCall);
 }
 
-InterpretResult BirbVM::invoke(Value prop, int argc) {
+InterpretResult BirbVM::invoke(Value prop, int argc, bool isTailCall) {
 	Object* o = prop.val._obj;
 	StringObject* property = (StringObject*) o;
 
@@ -391,40 +370,10 @@ InterpretResult BirbVM::invoke(Value prop, int argc) {
 	auto field = inst->fields.find(property);
 	if (field != inst->fields.end()) {
 		stack[stack.size() - argc - 1] = field->second;
-		return callVal(field->second, argc);
+		return callVal(field->second, argc, isTailCall);
 	}
 
-	return invokeFromClass(inst->cls, property, argc);
-}
-
-InterpretResult BirbVM::tailInvokeFromClass(ClassObject* cls, StringObject* name, int argc) {
-	auto met = cls->methods.find(name);
-	if (met == cls->methods.end()) {
-		runtimeError("Undefined property %s.", name->str.c_str());
-		return INTERPRET_RUNTIME_ERROR;
-	}
-	return tailVal(met->second, argc);
-}
-
-InterpretResult BirbVM::tailInvoke(Value prop, int argc) {
-	Object* o = prop.val._obj;
-	StringObject* property = (StringObject*) o;
-
-	Value target = stack[stack.size() - argc - 1]; 
-	if (target.type != VALUE_OBJECT || target.val._obj->type != OBJ_INSTANCE) {
-		runtimeError("Invalid target of '.' operator.");
-		return INTERPRET_RUNTIME_ERROR;
-	}
-
-	InstanceObject* inst = (InstanceObject*) target.val._obj;
-
-	auto field = inst->fields.find(property);
-	if (field != inst->fields.end()) {
-		stack[stack.size() - argc - 1] = field->second;
-		return tailVal(field->second, argc);
-	}
-
-	return tailInvokeFromClass(inst->cls, property, argc);
+	return invokeFromClass(inst->cls, property, argc, isTailCall);
 }
 
 InterpretResult BirbVM::interpret() {
@@ -563,13 +512,13 @@ InterpretResult BirbVM::interpret() {
 			case OP_CALL:
 				jump = nextByte();
 				val = stack.at(stack.size() - 1 - jump);
-				res = callVal(val, jump);
+				res = callVal(val, jump, false);
 				if (res != INTERPRET_OK) return res;
 				break;
 			case OP_TAIL:
 				jump = nextByte();
 				val = stack.at(stack.size() - 1 - jump);
-				res = tailVal(val, jump);
+				res = callVal(val, jump, true);
 				if (res != INTERPRET_OK) return res;
 				break;
 			case OP_CLOSURE: {
@@ -609,13 +558,13 @@ InterpretResult BirbVM::interpret() {
 			case OP_INVOKE:
 				val = readConstant();
 				jump = nextByte();
-				res = invoke(val, jump);
+				res = invoke(val, jump, false);
 				if (res != INTERPRET_OK) return res;
 				break;
 			case OP_INVOKE_TAIL:
 				val = readConstant();
 				jump = nextByte();
-				res = tailInvoke(val, jump);
+				res = invoke(val, jump, true);
 				if (res != INTERPRET_OK) return res;
 				break;
 			case OP_RETURN:
