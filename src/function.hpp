@@ -12,11 +12,15 @@ struct FunctionObject : public Object {
 	FunctionType type;
 	int arity = 0;
 	size_t upvalueCount = 0;
+	StringObject* className = nullptr;
 	StringObject* name = nullptr;
 	Chunk chunk {};
 
 	FunctionObject(FunctionType t);
 	~FunctionObject();
+
+	bool isFunction();
+	bool isMethod();
 
 	void printDef(FILE* fd) override;
 	void printVal(FILE* fd) override;

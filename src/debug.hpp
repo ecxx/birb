@@ -14,6 +14,7 @@ size_t debugInstJump(const char* name, Chunk* chunk, size_t offset);
 size_t debugInstByte(const char* name, Chunk* chunk, size_t offset);
 size_t debugInstVarInt(const char* name, Chunk* chunk, size_t offset);
 size_t debugInstClosure(const char* name, Chunk* chunk, size_t offset);
+size_t debugInstInvoke(const char* name, Chunk* chunk, size_t offset);
 
 void debugChunkValues(Chunk* chunk);
 

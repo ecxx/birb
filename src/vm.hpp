@@ -43,6 +43,8 @@ struct BirbVM {
 	std::unordered_map<StringObject*, Value> globals {};
 	std::map<size_t, UpvalueObject*> upvalues {};
 	GC* gc;
+
+	StringObject* S_INIT;
 	
 	std::vector<Value> stack {};
 
@@ -75,6 +77,9 @@ struct BirbVM {
 	void setUpvalue(size_t loc);
 	InterpretResult readProperty(Value prop);
 	InterpretResult setProperty(Value prop);
+	
+	InterpretResult invokeFromClass(ClassObject* cls, StringObject* name, int argc);
+	InterpretResult invoke(Value prop, int argc);
 
 	UpvalueObject* captureUpvalue(size_t stackSlot);
 	void closeUpvalue(size_t start);
@@ -91,6 +96,7 @@ struct BirbVM {
 	void registerNative(NativeObject* object);
 
 	void runtimeError(const char* format, ...);
+	void resetStack();
 
 };
 

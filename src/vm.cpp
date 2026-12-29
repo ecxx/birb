@@ -15,6 +15,8 @@ BirbVM::BirbVM() {
 	frames.reserve(BIRB_VM_FRAME_INI);
 	parser = new Parser();
 	gc = new GC(this, &Object::objects);
+	std::string init = "init";
+	S_INIT = StringObject::intern(init.begin(), init.end());
 
 	populateDefaultNatives(this);
 }
@@ -199,6 +201,36 @@ InterpretResult BirbVM::setProperty(Value prop) {
 	return INTERPRET_OK;
 }
 
+InterpretResult BirbVM::invokeFromClass(ClassObject* cls, StringObject* name, int argc) {
+	auto met = cls->methods.find(name);
+	if (met == cls->methods.end()) {
+		runtimeError("Undefined property %s.", name->str.c_str());
+		return INTERPRET_RUNTIME_ERROR;
+	}
+	return callVal(met->second, argc);
+}
+
+InterpretResult BirbVM::invoke(Value prop, int argc) {
+	Object* o = prop.val._obj;
+	StringObject* property = (StringObject*) o;
+
+	Value target = stack[stack.size() - argc - 1]; 
+	if (target.type != VALUE_OBJECT || target.val._obj->type != OBJ_INSTANCE) {
+		runtimeError("Invalid target of '.' operator.");
+		return INTERPRET_RUNTIME_ERROR;
+	}
+
+	InstanceObject* inst = (InstanceObject*) target.val._obj;
+
+	auto field = inst->fields.find(property);
+	if (field != inst->fields.end()) {
+		stack[stack.size() - argc - 1] = field->second;
+		return callVal(field->second, argc);
+	}
+
+	return invokeFromClass(inst->cls, property, argc);
+}
+
 UpvalueObject* BirbVM::captureUpvalue(size_t stackSlot) {
 	if (upvalues.find(stackSlot) == upvalues.end()) {
 		UpvalueObject* uv = new UpvalueObject(stackSlot);
@@ -266,14 +298,16 @@ InterpretResult BirbVM::callNative(NativeObject* fn, int argc) {
 }
 
 InterpretResult BirbVM::callClass(ClassObject* cls, int argc) {
+	size_t callee = stack.size() - argc - 1;
+	InstanceObject* inst = new InstanceObject(cls);
+	stack[callee] = Value(inst);
+
+	if (cls->init != nullptr) return call(cls->init, argc);
+	
 	if (argc != 0) {
-		runtimeError("Non-empty constructor not supported.");
+		runtimeError("Class <%s> expected 0 arguments but got %d.", cls->name->str.c_str(), argc);
 		return INTERPRET_RUNTIME_ERROR;
 	}
-	size_t callee = stack.size() - argc - 1;
-	stack.resize(callee);
-	InstanceObject* inst = new InstanceObject(cls);
-	stackPush(inst);
 	return INTERPRET_OK;
 }
 
@@ -517,9 +551,16 @@ InterpretResult BirbVM::interpret() {
 				ClassObject* cls = (ClassObject*) stack[stack.size() - 2].val._obj;
 				Value method = stackTop();
 				cls->methods[name] = method;
+				if (name == S_INIT) cls->init = (ClosureObject*) method.val._obj;
 				stackPop();
 				break;
 			}
+			case OP_INVOKE:
+				val = readConstant();
+				jump = nextByte();
+				res = invoke(val, jump);
+				if (res != INTERPRET_OK) return res;
+				break;
 			case OP_RETURN:
 				val = stackPop();
 				if (frames.size() == 1) {
@@ -563,7 +604,9 @@ InterpretResult BirbVM::interpret(std::string source) {
 	fprintf(stderr, "\n\n");
 #endif
 
-	return interpret();
+	InterpretResult res = interpret();
+	if (res == INTERPRET_RUNTIME_ERROR) resetStack();
+	return res;
 }
 
 void BirbVM::registerNative(NativeObject* object) {
@@ -597,4 +640,8 @@ void BirbVM::runtimeError(const char* format, ...) {
 	va_end(args);
 	fputs("\n", stderr);
 
+}
+
+void BirbVM::resetStack() {
+	closeUpvaluesAbove(0);
 }

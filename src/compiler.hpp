@@ -64,6 +64,7 @@ struct Compiler {
 
 struct ClassCompiler {
 	Parser* parser;
+	Token className;
 };
 
 #endif

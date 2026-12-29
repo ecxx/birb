@@ -17,8 +17,13 @@ Compiler::Compiler(Parser* p, FunctionType t) {
 		0, true
 	});
 
-	if (t == FNTYPE_FN) {
+	if (function->isFunction()) {
 		function->name = StringObject::intern(parser->previous.start, parser->previous.start + parser->previous.length);
+	}
+
+	if (function->isMethod()) {
+		Token cls = parser->classCompiler->className;
+		function->className = StringObject::intern(cls.start, cls.start + cls.length);
 	}
 }
 
@@ -69,7 +74,7 @@ void Compiler::addLocal(Token t, bool constant) {
 
 size_t Compiler::findLocal(Token tok) {
 	if (tok.type == TOKEN_THIS) {
-		if (function->type == FNTYPE_METHOD) return 0;
+		if (function->isMethod()) return 0;
 		return SZ_NOTFOUND;
 	}
 	for (std::vector<Local>::reverse_iterator it = locals.rbegin(); it != locals.rend(); it++) {

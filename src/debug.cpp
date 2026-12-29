@@ -109,6 +109,8 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 			return debugInstConstant("OP_CLASS", chunk, offset);
 		case OP_METHOD:
 			return debugInstConstant("OP_METHOD", chunk, offset);
+		case OP_INVOKE:
+			return debugInstInvoke("OP_INVOKE", chunk, offset);
 		default:
 			fprintf(stderr, "Unknown Opcode %d\n", inst);
 			return offset+1;
@@ -214,6 +216,23 @@ size_t debugInstClosure(const char* name, Chunk* chunk, size_t offset) {
 		fprintf(stderr, "%zd\n", ref);
 	}
 	return offset;
+
+}
+
+size_t debugInstInvoke(const char* name, Chunk* chunk, size_t offset) {
+
+	size_t constant = 0;
+	int i = 0;
+	while (true) {
+		size_t code = chunk->code[++offset];
+		constant ^= (code&127) << (7 * i++);
+		if ((code&128) == 0) break;
+	}
+	fprintf(stderr, "%-16s %6zX: ", name, constant);
+	chunk->values[constant].printDef(stderr);
+	size_t argc = chunk->code[++offset];
+	fprintf(stderr, " (%zu)\n", argc);
+	return ++offset;
 
 }
 

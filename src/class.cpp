@@ -19,6 +19,7 @@ void ClassObject::printVal(FILE* fd) {
 
 void ClassObject::trace(GC* gc) {
 	gc->mark(name);
+	if (init) gc->mark(init);
 	for (auto &[name, val] : methods) {
 		gc->mark(name);
 		gc->mark(val);

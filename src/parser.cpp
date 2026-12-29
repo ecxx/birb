@@ -109,8 +109,7 @@ FunctionObject* Parser::compile(std::string source) {
 }
 
 FunctionObject* Parser::endCompile() {
-	writeByte(OP_NIL);
-	writeByte(OP_RETURN);
+	writeReturn();
 	return compiler->endCompile();
 }
 
@@ -494,7 +493,7 @@ void Parser::clsDecl(bool constant) {
 	varDefine(glob);
 	Token className = previous;
 
-	ClassCompiler cc {this};
+	ClassCompiler cc {this, className};
 	classCompilers.push_back(&cc);
 	classCompiler = &cc;
 
@@ -514,7 +513,9 @@ void Parser::clsDecl(bool constant) {
 void Parser::method() {
 	consume(TOKEN_IDENTIFIER, "Expect method name.");
 	size_t name = identifierConstant();
-	function(FNTYPE_METHOD);
+	FunctionType type = (previous.length == 4 && std::equal(previous.start, previous.start + 4, "init"))
+		? FNTYPE_INIT : FNTYPE_METHOD;
+	function(type);
 	writeConstant(OP_METHOD, name);
 }
 
@@ -541,8 +542,11 @@ void Parser::returnStmt() {
 		error("Return statement invalid in main script.");
 	
 	if (match(TOKEN_SEMICOLON)) {
-		writeByte(OP_NIL, OP_RETURN);
+		writeReturn();
 	} else {
+		if (compiler->function->type == FNTYPE_INIT) {
+			error("Return statement with value invalid in initialiser method.");
+		}
 		expr();
 		consume(TOKEN_SEMICOLON, "Expected ';' after return value");
 		writeByte(OP_RETURN);
@@ -551,15 +555,26 @@ void Parser::returnStmt() {
 
 void Parser::tailStmt() {
 	if (compiler->function->type == FNTYPE_SCRIPT) 
-		return error("Tail-out statement invalid in main script.");
+		return error("Tailout statement invalid in main script.");
+	if (compiler->function->type == FNTYPE_INIT) 
+		return error("Tailout statement invalid in initialiser method.");
 
 	parsePrecedence(PREC_MEMBER);
 	size_t loc = currentChunk()->code.size() - 2;
 	if (currentChunk()->code.size() < 2 || compiler->lastCall != loc) {
-		error("Invalid tail-out expression.");
+		error("Invalid tailout expression.");
 	}
 	currentChunk()->code[loc] = OP_TAIL;
 	consume(TOKEN_SEMICOLON, "Expected ';' after return call");
+	writeByte(OP_RETURN);
+}
+
+void Parser::writeReturn() {
+	if (compiler->function->type == FNTYPE_INIT) {
+		writeConstant(OP_GETLOCAL, 0);
+	} else {
+		writeByte(OP_NIL);
+	}
 	writeByte(OP_RETURN);
 }
 
@@ -577,6 +592,12 @@ void Parser::dot() {
 		expr();
 		writeByte(op);
 		writeConstant(OP_SETPROP, arg);
+	} else if (match(TOKEN_LT_PEREN)) {
+		uint8_t argc = args();
+		//TODO: add tailout support for invocations
+		//compiler->lastCall = currentChunk()->code.size();
+		writeConstant(OP_INVOKE, arg);
+		writeByte(argc);
 	} else {
 		writeConstant(OP_GETPROP, arg);
 	}

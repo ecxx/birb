@@ -33,6 +33,7 @@ void GC::markRoots() {
 		mark(name);
 		mark(val);
 	}
+	mark(vm->S_INIT);
 	for (Frame f : vm->frames) mark(f.closure);
 	for (auto &[s, uv] : vm->upvalues) mark(uv);
 }

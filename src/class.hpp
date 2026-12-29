@@ -12,6 +12,7 @@ struct Value;
 struct ClassObject : public Object {
 	StringObject* name;
 	std::unordered_map<StringObject*, Value> methods {};
+	ClosureObject* init = nullptr;
 
 	ClassObject(StringObject* name);
 

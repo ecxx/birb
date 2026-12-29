@@ -11,6 +11,7 @@ constexpr int LOCAL_UNINT = -1;
 typedef enum {
 	FNTYPE_FN,
 	FNTYPE_METHOD,
+	FNTYPE_INIT,
 	FNTYPE_SCRIPT,
 } FunctionType;
 
