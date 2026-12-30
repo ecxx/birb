@@ -38,7 +38,7 @@ Value StringObject::opPlus(Value other) {
 	
 	StringObject* s = (StringObject*) ob;
 	std::string result = str + (s->str);
-	return StringObject::intern(result.begin(), result.end());
+	return Value::ofObject(StringObject::intern(result.begin(), result.end()));
 }
 
 Value StringObject::opLess(Value other) {
@@ -47,7 +47,7 @@ Value StringObject::opLess(Value other) {
 	if (ob->type != OBJ_STRING) return ERROR_VALUE;
 	
 	StringObject* s = (StringObject*) ob;
-	return (str.compare(s->str) < 0);
+	return Value::ofBool(str.compare(s->str) < 0);
 }
 
 Value StringObject::opGreater(Value other) {
@@ -56,7 +56,7 @@ Value StringObject::opGreater(Value other) {
 	if (ob->type != OBJ_STRING) return ERROR_VALUE;
 	
 	StringObject* s = (StringObject*) ob;
-	return (str.compare(s->str) > 0);
+	return Value::ofBool(str.compare(s->str) > 0);
 }
 
 const char* StringObject::toString() const {

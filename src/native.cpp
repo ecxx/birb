@@ -23,7 +23,7 @@ void NativeObject::printVal(FILE* fd) {
 }
 
 bool birbNClock(BirbVM* vm, int, void*) {
-	vm->stackPush(Value(((double)clock()) / CLOCKS_PER_SEC));
+	vm->stackPush(Value::ofFloat(((double)clock()) / CLOCKS_PER_SEC));
 	return true;
 }
 

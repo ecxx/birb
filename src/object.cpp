@@ -32,13 +32,19 @@ Value Object::opTimes(Value) { return ERROR_VALUE; };
 Value Object::opDivide(Value) { return ERROR_VALUE; };
 Value Object::opEquals(Value other) { 
 	if (other.type != VALUE_OBJECT) return ERROR_VALUE;
-	return this == other.val._obj; 
+	return Value::ofBool(this == other.val._obj); 
 };
 Value Object::opLess(Value other) { 
 	if (other.type != VALUE_OBJECT) return ERROR_VALUE;
-	return this < other.val._obj; 
+	return Value::ofBool(this < other.val._obj); 
 };
 Value Object::opGreater(Value other) {
 	if (other.type != VALUE_OBJECT) return ERROR_VALUE;
-	return this > other.val._obj; 
+	return Value::ofBool(this > other.val._obj); 
 };
+Value Object::opRemainder(Value) { return ERROR_VALUE; };
+Value Object::opBinaryAnd(Value) { return ERROR_VALUE; };
+Value Object::opBinaryOr(Value) { return ERROR_VALUE; };
+Value Object::opBinaryXor(Value) { return ERROR_VALUE; };
+Value Object::opLShift(Value) { return ERROR_VALUE; };
+Value Object::opRShift(Value) { return ERROR_VALUE; };

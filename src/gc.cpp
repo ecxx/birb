@@ -31,10 +31,10 @@ void GC::collect() {
 void GC::markRoots() {
 	for (Value va : vm->stack) mark(va);
 	for (auto &[name, val] : vm->globals) {
-		mark(name);
+		mark((Object*)name);
 		mark(val);
 	}
-	mark(vm->S_INIT);
+	mark((Object*)vm->S_INIT);
 	for (Frame f : vm->frames) mark(f.closure);
 	for (auto &[s, uv] : vm->upvalues) mark(uv);
 }

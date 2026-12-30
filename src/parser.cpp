@@ -464,7 +464,7 @@ void Parser::function(FunctionType fntype) {
 	FunctionObject* fn = endCompile();
 	compilers.pop_back();
 	compiler = compilers.back();
-	writeConstant(OP_CLOSURE, Value(fn));
+	writeConstant(OP_CLOSURE, Value::ofObject(fn));
 	for (size_t i = 0; i < fn->upvalueCount; i++) {
 		InstCode enc = (c.upvalues[i].local) ? 1 : 0;
 		writeConstant(enc, c.upvalues[i].index);
@@ -620,7 +620,7 @@ size_t Parser::identifierConstant() {
 
 size_t Parser::identifierConstant(Token* tok) {
 	Object* obj = StringObject::intern(tok->start, tok->start + tok->length);
-	return compiler->addConstant(Value(obj));
+	return compiler->addConstant(Value::ofObject(obj));
 }
 
 InstCode Parser::inPlaceOperator() {
@@ -643,12 +643,12 @@ void Parser::literal() {
 
 void Parser::integer() {
 	std::string temp(previous.start, previous.start + previous.length);
-	writeConstant(Value(std::stoll(temp)));
+	writeConstant(Value::ofInt(std::stoll(temp)));
 }
 
 void Parser::decimal() {
 	std::string temp(previous.start, previous.start + previous.length);
-	writeConstant(Value(std::stod(temp)));;
+	writeConstant(Value::ofFloat(std::stod(temp)));;
 }
 
 void Parser::string() {
@@ -658,7 +658,7 @@ void Parser::string() {
 		return error(literal::getErrorMessage(res));
 	}
 	Object *obj = StringObject::intern(temp.begin(), temp.end());
-	writeConstant(Value(obj));
+	writeConstant(Value::ofObject(obj));
 }
 
 void Parser::character() {
@@ -667,7 +667,7 @@ void Parser::character() {
 	if (res != LIT_OK) {
 		return error(literal::getErrorMessage(res));
 	}
-	writeConstant(Value(chr));
+	writeConstant(Value::ofChar(chr));
 }
 
 Token Parser::advance() {

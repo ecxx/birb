@@ -1,38 +1,61 @@
+#include <type_traits>
+
 #include "value.hpp"
 
 #include "literal.hpp"
 #include "object.hpp"
 
-Value::Value() {}
+namespace {
+
+	template<typename T>
+	Value buildValue(T x) {
+		if constexpr (std::is_same_v<T, long long>) return Value::ofInt(x);
+		else if constexpr (std::is_same_v<T, double>) return Value::ofFloat(x);
+		else if constexpr (std::is_same_v<T, bool>) return Value::ofBool(x);
+		else if constexpr (std::is_same_v<T, uint32_t>) return Value::ofChar(x);
+		else static_assert(sizeof(T) == 0, "buildValue: unsupported type");
+	}
+
+}
+
+Value::Value() {
+	type = VALUE_NIL;
+	val._int = 0;
+}
 
 Value::Value(ValueType t) {
 	type = t;
 	val._int = 0; // default
 }
 
-Value::Value(long long i) {
-	type = VALUE_INT;
-	val._int = i;
+Value Value::ofInt(long long i) {
+	Value val = Value(VALUE_INT);
+	val.val._int = i;
+	return val;
 }
 
-Value::Value(double f) {
-	type = VALUE_DOUBLE;
-	val._flt = f;
+Value Value::ofFloat(double f) {
+	Value val = Value(VALUE_DOUBLE);
+	val.val._flt = f;
+	return val;
 }
 
-Value::Value(bool b) {
-	type = VALUE_BOOL;
-	val._bool = b;
+Value Value::ofBool(bool b) {
+	Value val = Value(VALUE_BOOL);
+	val.val._bool = b;
+	return val;
 }
 
-Value::Value(uint32_t c) {
-	type = VALUE_CHAR;
-	val._char = c;
+Value Value::ofChar(uint32_t c) {
+	Value val = Value(VALUE_CHAR);
+	val.val._char = c;
+	return val;
 }
 
-Value::Value(Object* o) {
-	type = VALUE_OBJECT;
-	val._obj = o;
+Value Value::ofObject(Object* o) {
+	Value val = Value(VALUE_OBJECT);
+	val.val._obj = o;
+	return val;
 }
 
 void Value::printDef(FILE* fd) {
@@ -157,8 +180,8 @@ size_t Value::hash() const {
 
 Value Value::opMinus() {
 	switch (type) {
-		case VALUE_DOUBLE: return Value(-val._flt);
-		case VALUE_INT: return Value(-val._int);
+		case VALUE_DOUBLE: return buildValue(-val._flt);
+		case VALUE_INT: return buildValue(-val._int);
 		default:\
 			return ERROR_VALUE;\
 	}
@@ -166,11 +189,11 @@ Value Value::opMinus() {
 
 Value Value::opLogicNot() {
 	switch (type) {
-		case VALUE_DOUBLE: return Value(val._flt == 0.0);
-		case VALUE_INT: return Value(val._int == 0LL);
-		case VALUE_BOOL: return Value(!val._bool);
-		case VALUE_CHAR: return Value(val._char == 0U);
-		case VALUE_NIL: return Value(true);
+		case VALUE_DOUBLE: return buildValue(val._flt == 0.0);
+		case VALUE_INT: return buildValue(val._int == 0LL);
+		case VALUE_BOOL: return buildValue(!val._bool);
+		case VALUE_CHAR: return buildValue(val._char == 0U);
+		case VALUE_NIL: return buildValue(true);
 		default:\
 			return ERROR_VALUE;\
 	}
@@ -178,9 +201,9 @@ Value Value::opLogicNot() {
 
 Value Value::opBinaryNot() {
 	switch (type) {
-		case VALUE_INT: return Value(~(val._int));
-		case VALUE_BOOL: return Value(val._bool ? 0LL : 1LL);
-		case VALUE_CHAR: return Value(~(val._char));
+		case VALUE_INT: return buildValue(~(val._int));
+		case VALUE_BOOL: return buildValue(val._bool ? 0LL : 1LL);
+		case VALUE_CHAR: return buildValue(~(val._char));
 		default: return ERROR_VALUE;
 	}
 }
@@ -189,13 +212,13 @@ Value Value::opBinaryNot() {
 Value Value::fn(long long other) {\
 	switch (type) {\
 		case VALUE_DOUBLE:\
-			return Value(val._flt op (double)other);\
+			return buildValue(val._flt op (double)other);\
 		case VALUE_INT:\
-			return Value(val._int op other);\
+			return buildValue(val._int op other);\
 		case VALUE_BOOL:\
-			return Value(((long long)val._bool) op other);\
+			return buildValue(((long long)val._bool) op other);\
 		case VALUE_CHAR:\
-			return Value((long long)val._char op other);\
+			return buildValue((long long)val._char op other);\
 		default:\
 			return ERROR_VALUE;\
 	}\
@@ -204,13 +227,13 @@ Value Value::fn(long long other) {\
 Value Value::fn(double other) {\
 	switch (type) {\
 		case VALUE_DOUBLE:\
-			return Value(val._flt op other);\
+			return buildValue(val._flt op other);\
 		case VALUE_INT:\
-			return Value(((double)val._int) op other);\
+			return buildValue(((double)val._int) op other);\
 		case VALUE_BOOL:\
-			return Value(((double)val._bool) op other);\
+			return buildValue(((double)val._bool) op other);\
 		case VALUE_CHAR:\
-			return Value((double)val._char op other);\
+			return buildValue(((double)val._char) op other);\
 		default:\
 			return ERROR_VALUE;\
 	}\
@@ -220,13 +243,13 @@ Value Value::fn(double other) {\
 Value Value::fn(bool other) {\
 	switch (type) {\
 		case VALUE_DOUBLE:\
-			return Value(val._flt op (double)other);\
+			return buildValue(val._flt op (double)other);\
 		case VALUE_INT:\
-			return Value(val._int op (long long)other);\
+			return buildValue(val._int op (long long)other);\
 		case VALUE_BOOL:\
-			return Value((bool)(val._bool op other));\
+			return buildValue((bool)(val._bool op other));\
 		case VALUE_CHAR:\
-			return Value(((long long)val._char) op (long long)other);\
+			return buildValue(((long long)val._char) op (long long)other);\
 		default:\
 			return ERROR_VALUE;\
 	}\
@@ -236,19 +259,23 @@ Value Value::fn(bool other) {\
 Value Value::fn(uint32_t other) {\
 	switch (type) {\
 		case VALUE_DOUBLE:\
-			return Value(val._flt op (double)other);\
+			return buildValue(val._flt op (double)other);\
 		case VALUE_INT:\
-			return Value(val._int op (long long)other);\
+			return buildValue(val._int op (long long)other);\
 		case VALUE_BOOL:\
-			return Value(((long long)val._bool) op (long long)other);\
+			return buildValue(((long long)val._bool) op (long long)other);\
 		case VALUE_CHAR:\
-			return Value(((long long)val._char) op ((long long)other));\
+			return buildValue(((long long)val._char) op ((long long)other));\
 		default:\
 			return ERROR_VALUE;\
 	}\
 }
 
-#define VALUE_BIN_OP_CON(fn, op) \
+#define VALUE_BIN_OP(fn, op) \
+VALUE_BIN_OP_INT(fn, op)\
+VALUE_BIN_OP_FLT(fn, op)\
+VALUE_BIN_OP_BOOL(fn, op)\
+VALUE_BIN_OP_CHAR(fn, op)\
 Value Value::fn(Value other) {\
 	if (type == VALUE_OBJECT) return (*val._obj).fn(other); \
 	switch (other.type) {\
@@ -267,18 +294,12 @@ Value Value::fn(Value other) {\
 
 #define VALUE_BIN_OP_COERCE_INT(fn, op) \
 Value Value::fn(Value va) {\
+	if (type == VALUE_OBJECT) return (*val._obj).fn(va);\
 	if (!isIntegral()) return ERROR_VALUE;\
 	if (!va.isIntegral()) return ERROR_VALUE;\
 	long long self = integerValue(), other = va.integerValue();\
-	return Value(self op other);\
+	return buildValue(self op other);\
 }
-
-#define VALUE_BIN_OP(fn, op)\
-VALUE_BIN_OP_INT(fn, op)\
-VALUE_BIN_OP_FLT(fn, op)\
-VALUE_BIN_OP_BOOL(fn, op)\
-VALUE_BIN_OP_CHAR(fn, op)\
-VALUE_BIN_OP_CON(fn, op)
 
 VALUE_BIN_OP(opPlus, +)
 VALUE_BIN_OP(opMinus, -)
@@ -289,9 +310,10 @@ VALUE_BIN_OP(opLess, <)
 VALUE_BIN_OP(opGreater, >)
 
 Value Value::opRemainder(Value va) {
+	if (type == VALUE_OBJECT) return (*val._obj).opRemainder(va);
 	long long self = integerValue(), other = va.integerValue();
-	if (other == -1) return Value(0LL);
-	return Value(self % other);
+	if (other == -1) return buildValue(0LL);
+	return buildValue(self % other);
 }
 
 VALUE_BIN_OP_COERCE_INT(opBinaryAnd, &)
@@ -304,7 +326,6 @@ VALUE_BIN_OP_COERCE_INT(opRShift, >>)
 #undef VALUE_BIN_OP_FLT
 #undef VALUE_BIN_OP_BOOL
 #undef VALUE_BIN_OP_CHAR
-#undef VALUE_BIN_OP_CON
 #undef VALUE_BIN_OP
 #undef VALUE_BIN_OP_COERCE_INT
 

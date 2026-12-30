@@ -42,6 +42,12 @@ struct Object {
 	virtual Value opEquals(Value other);
 	virtual Value opGreater(Value other);
 	virtual Value opLess(Value other);
+	virtual Value opRemainder(Value other);
+	virtual Value opBinaryAnd(Value other);
+	virtual Value opBinaryOr(Value other);
+	virtual Value opBinaryXor(Value other);
+	virtual Value opLShift(Value other);
+	virtual Value opRShift(Value other);
 
 	virtual void trace(GC* gc) = 0;
 

@@ -29,11 +29,12 @@ struct Value {
 
 	Value();
 	Value(ValueType t);
-	Value(long long i);
-	Value(double f);
-	Value(bool b);
-	Value(uint32_t c);
-	Value(Object* o);
+
+	static Value ofInt(long long i);
+	static Value ofFloat(double f);
+	static Value ofBool(bool b);
+	static Value ofChar(uint32_t c); 
+	static Value ofObject(Object* o);
 
 	void printDef(FILE* fd = stdout);
 	void printVal(FILE* fd = stdout);

@@ -176,7 +176,7 @@ InterpretResult BirbVM::readProperty(Value prop) {
 	if (met != cls->methods.end()) {
 		ClosureObject* method = (ClosureObject*) (met->second).val._obj;
 		BoundMethodObject* bind = new BoundMethodObject(inst, method);
-		stackPush(Value(bind));
+		stackPush(Value::ofObject(bind));
 		return INTERPRET_OK;
 	}
 	runtimeError("Undefined property %s.", property->toString());
@@ -314,7 +314,7 @@ InterpretResult BirbVM::callNative(NativeObject* fn, int argc) {
 InterpretResult BirbVM::callClass(ClassObject* cls, int argc, bool isTailCall) {
 	size_t callee = stack.size() - argc - 1;
 	InstanceObject* inst = new InstanceObject(cls);
-	stack[callee] = Value(inst);
+	stack[callee] = Value::ofObject(inst);
 
 	if (cls->init != nullptr) return call(cls->init, argc, isTailCall);
 	
@@ -336,7 +336,7 @@ InterpretResult BirbVM::callVal(Value v, int argc, bool isTailCall) {
 				return callClass((ClassObject*)v.val._obj, argc, isTailCall);
 			case OBJ_BOUND_METHOD: {
 				BoundMethodObject* met = (BoundMethodObject*) v.val._obj;
-				stack[stack.size() - argc - 1] = Value(met->inst);
+				stack[stack.size() - argc - 1] = Value::ofObject(met->inst);
 				return call(met->method, argc, isTailCall);
 			}
 			default: break;
@@ -438,8 +438,8 @@ InterpretResult BirbVM::interpret() {
 			case OP_NEGATE: VM_UNARY_OP(opMinus); break;
 			case OP_LNOT: VM_UNARY_OP(opLogicNot); break;
 			case OP_BNOT: VM_UNARY_OP(opBinaryNot); break;
-			case OP_TRUE: stackPush(Value(true)); break;
-			case OP_FALSE: stackPush(Value(false)); break;
+			case OP_TRUE: stackPush(Value::ofBool(true)); break;
+			case OP_FALSE: stackPush(Value::ofBool(false)); break;
 			case OP_NIL: stackPush(Value()); break;
 			case OP_ADD: VM_BIN_OP(opPlus); break;
 			case OP_SUB: VM_BIN_OP(opMinus); break;
@@ -533,7 +533,7 @@ InterpretResult BirbVM::interpret() {
 						cl->upvalues[i] = frames.back().closure->upvalues[index];
 					}
 				}
-				stackPush(Value(cl));
+				stackPush(Value::ofObject(cl));
 				break;
 			}
 			case OP_CLOSE_UPVALUE:
@@ -543,7 +543,7 @@ InterpretResult BirbVM::interpret() {
 			case OP_CLASS: {
 				StringObject* name = (StringObject*) readConstant().val._obj;
 				ClassObject* cls = new ClassObject(name);
-				stackPush(Value(cls));
+				stackPush(Value::ofObject(cls));
 				break;
 			}
 			case OP_METHOD: {
@@ -600,7 +600,7 @@ InterpretResult BirbVM::interpret(std::string source) {
 		result->chunk.code.begin(),
 		stack.size()
 	});
-	stackPush(Value((Object*)result));
+	stackPush(Value::ofObject(result));
 
 #ifdef DEBUG_TRACE_COMPILE
 	fprintf(stderr, "-- Chunk Code --\n");
@@ -616,8 +616,8 @@ InterpretResult BirbVM::interpret(std::string source) {
 }
 
 void BirbVM::registerNative(NativeObject* object) {
-	stackPush(object);
-	defineGlobal(StringObject::intern(object->name.begin(), object->name.end()));
+	stackPush(Value::ofObject(object));
+	defineGlobal(Value::ofObject(StringObject::intern(object->name.begin(), object->name.end())));
 }
 
 void BirbVM::runtimeError(const char* format, ...) {
