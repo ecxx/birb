@@ -47,8 +47,8 @@ Token Scanner::scanToken() {
 		case '^': return makeToken(TOKEN_CARET);
 		case '~': return makeToken(TOKEN_TILDE);
 
-		case '"': return scanString();
-		case '\'': return scanChar();
+		case '"': return scanDoubleString();
+		case '\'': return scanSingleString();
 
 	}
 
@@ -111,7 +111,7 @@ void Scanner::skipWhitespace() {
 	}
 }
 
-Token Scanner::scanString() {
+Token Scanner::scanDoubleString() {
 	
 	while(peek() != '"') {
 		if (!*it) return makeErrorToken(TOKEN_ERR_UNT_STRING);
@@ -127,7 +127,7 @@ Token Scanner::scanString() {
 
 }
 
-Token Scanner::scanChar() {
+Token Scanner::scanSingleString() {
 
 	while(peek() != '\'') {
 		if (!*it) return makeErrorToken(TOKEN_ERR_UNT_CHAR);
@@ -139,7 +139,7 @@ Token Scanner::scanChar() {
 	}
 
 	advance();
-	return makeToken(TOKEN_CHAR);
+	return makeToken(TOKEN_STRING);
 
 }
 

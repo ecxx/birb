@@ -28,8 +28,8 @@ struct Scanner {
 
 	void skipWhitespace();
 
-	Token scanString();
-	Token scanChar();
+	Token scanDoubleString();
+	Token scanSingleString();
 	Token scanNumber();
 	Token scanIdentifier();
 

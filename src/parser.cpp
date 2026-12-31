@@ -76,7 +76,6 @@ ParseRule rules[] = {
 	[TOKEN_INTEGER]			= {P::integer,	nullptr,	PREC_NONE},	
 	[TOKEN_FLOAT]			= {P::decimal,	nullptr,	PREC_NONE},
 	[TOKEN_STRING]			= {P::string,	nullptr,	PREC_NONE},
-	[TOKEN_CHAR]			= {P::character,nullptr,	PREC_NONE},
 	[TOKEN_TRUE]			= {P::literal,	nullptr,	PREC_NONE},
 	[TOKEN_FALSE]			= {P::literal,	nullptr,	PREC_NONE},
 	[TOKEN_NIL]				= {P::literal,	nullptr,	PREC_NONE},
@@ -713,15 +712,6 @@ void Parser::string() {
 	}
 	Object *obj = StringObject::intern(temp.begin(), temp.end());
 	writeConstant(Value::ofObject(obj));
-}
-
-void Parser::character() {
-	uint32_t chr = 0;
-	LiteralResult res = literal::decodeCharacter(previous, chr);
-	if (res != LIT_OK) {
-		return error(literal::getErrorMessage(res));
-	}
-	writeConstant(Value::ofChar(chr));
 }
 
 Token Parser::advance() {
