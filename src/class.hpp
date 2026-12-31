@@ -32,6 +32,9 @@ struct InstanceObject : public Object {
 	void printDef(FILE* fd) override;
 	void printVal(FILE* fd) override;
 
+	Value opProperty(Value property) override;
+	Value opPropertySet(Value property, Value val) override;
+
 	void trace(GC* gc) override;
 
 };

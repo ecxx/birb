@@ -39,6 +39,34 @@ void InstanceObject::printVal(FILE* fd) {
 	fprintf(fd, "<%s Object>", cls->name->toString());
 }
 
+Value InstanceObject::opProperty(Value prop) {
+	Object* o = prop.val._obj;
+	StringObject* property = (StringObject*) o;
+
+	auto field = fields.find(property);
+	if (field != fields.end()) {
+		return field->second;
+	}
+
+	auto met = cls->methods.find(property);
+	if (met != cls->methods.end()) {
+		ClosureObject* method = (ClosureObject*) (met->second).val._obj;
+		BoundMethodObject* bind = new BoundMethodObject(this, method);
+		return Value::ofObject(bind);
+	}
+
+	return Value::error("Undefined property %s.");
+
+}
+
+Value InstanceObject::opPropertySet(Value prop, Value val) {
+	Object* o = prop.val._obj;
+	StringObject* property = (StringObject*) o;
+
+	fields[property] = val;
+	return val;
+}
+
 void InstanceObject::trace(GC* gc) {
 	gc->mark(cls);
 	for (auto &[name, val] : fields) {

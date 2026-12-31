@@ -22,6 +22,8 @@ Token Scanner::scanToken() {
 		case ')': return makeToken(TOKEN_RT_PEREN);
 		case '{': return makeToken(TOKEN_LT_BRACE);
 		case '}': return makeToken(TOKEN_RT_BRACE);
+		case '[': return makeToken(TOKEN_LT_SQUARE);
+		case ']': return makeToken(TOKEN_RT_SQUARE);
 		case ',': return makeToken(TOKEN_COMMA);
 		case '.': return makeToken(TOKEN_PERIOD);
 		case ':': return makeToken(TOKEN_COLON);

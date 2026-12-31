@@ -159,28 +159,19 @@ InterpretResult BirbVM::readProperty(Value prop) {
 	StringObject* property = (StringObject*) o;
 
 	Value target = stackTop(); stackPop();
-	if (target.type != VALUE_OBJECT || target.val._obj->type != OBJ_INSTANCE) {
+	if (target.type != VALUE_OBJECT) {
 		runtimeError("Invalid target of '.' operator.");
 		return INTERPRET_RUNTIME_ERROR;
 	}
 
-	InstanceObject* inst = (InstanceObject*) target.val._obj;
-	auto field = inst->fields.find(property);
-	if (field != inst->fields.end()) {
-		stackPush(field->second);
-		return INTERPRET_OK;
+	Value res = target.val._obj->opProperty(prop);
+	if (res.type == VALUE_ERROR) {
+		runtimeError(res.val._err, property->toString());
+		return INTERPRET_RUNTIME_ERROR;
 	}
 
-	ClassObject* cls = inst->cls;
-	auto met = cls->methods.find(property);
-	if (met != cls->methods.end()) {
-		ClosureObject* method = (ClosureObject*) (met->second).val._obj;
-		BoundMethodObject* bind = new BoundMethodObject(inst, method);
-		stackPush(Value::ofObject(bind));
-		return INTERPRET_OK;
-	}
-	runtimeError("Undefined property %s.", property->toString());
-	return INTERPRET_RUNTIME_ERROR;
+	stackPush(res);
+	return INTERPRET_OK;
 }
 
 InterpretResult BirbVM::setProperty(Value prop) {
@@ -190,14 +181,18 @@ InterpretResult BirbVM::setProperty(Value prop) {
 	Value val = stackTop(); stackPop();
 
 	Value target = stackTop(); stackPop();
-	if (target.type != VALUE_OBJECT || target.val._obj->type != OBJ_INSTANCE) {
+	if (target.type != VALUE_OBJECT) {
 		runtimeError("Invalid target of '.' operator.");
 		return INTERPRET_RUNTIME_ERROR;
 	}
 
-	InstanceObject* inst = (InstanceObject*) target.val._obj;
-	inst->fields[property] = val;
-	stackPush(val);
+	Value res = target.val._obj->opPropertySet(prop, val);
+	if (res.type == VALUE_ERROR) {
+		runtimeError(res.val._err, property->toString());
+		return INTERPRET_RUNTIME_ERROR;
+	}
+
+	stackPush(res);
 	return INTERPRET_OK;
 }
 

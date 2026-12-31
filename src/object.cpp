@@ -49,5 +49,8 @@ Value Object::opBinaryXor(Value) { return ERROR_VALUE; };
 Value Object::opLShift(Value) { return ERROR_VALUE; };
 Value Object::opRShift(Value) { return ERROR_VALUE; };
 
-Value Object::opSquare(Value) { return ERROR_VALUE; };
-Value Object::opSquareSet(Value) { return ERROR_VALUE; };
+Value Object::opProperty(Value) { return Value::error("Invalid target of '.' operator."); };
+Value Object::opPropertySet(Value,Value) { return Value::error("Invalid target of '.' operator."); };
+
+Value Object::opSquare(Value) { return Value::error("Invalid target of [] operator."); };
+Value Object::opSquareSet(Value) { return Value::error("Invalid target of [] operator."); };
