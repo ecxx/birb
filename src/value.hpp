@@ -44,7 +44,9 @@ struct Value {
 	bool truthValue();
 	bool isZero();
 	bool isIntegral();
+	bool isNumber();
 	long long integerValue();
+	double floatValue();
 
 	size_t hash() const;
 
@@ -61,7 +63,8 @@ struct Value {
 	BINARY_OP_HEADERS(opPlus)
 	BINARY_OP_HEADERS(opMinus)
 	BINARY_OP_HEADERS(opTimes)
-	BINARY_OP_HEADERS(opDivide)
+	Value opDivide(Value other);
+
 	BINARY_OP_HEADERS(opEquals)
 	BINARY_OP_HEADERS(opLess)
 	BINARY_OP_HEADERS(opGreater)

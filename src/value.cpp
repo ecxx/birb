@@ -143,11 +143,24 @@ bool Value::isIntegral() {
 	return type == VALUE_INT || type == VALUE_BOOL;
 }
 
+bool Value::isNumber() {
+	return type == VALUE_INT || type == VALUE_BOOL || type == VALUE_DOUBLE;
+}
+
 long long Value::integerValue() {
 	switch (type) {
 		case VALUE_INT: return val._int;
 		case VALUE_BOOL: return val._bool ? 1LL : 0LL;
 		default: return 0;
+	}
+}
+
+double Value::floatValue() {
+	switch (type) {
+		case VALUE_INT: return (double)val._int;
+		case VALUE_DOUBLE: return val._flt;
+		case VALUE_BOOL: return val._bool ? 1.0 : 0.0;
+		default: return 0.0;
 	}
 }
 
@@ -261,14 +274,28 @@ Value Value::fn(Value va) {\
 VALUE_BIN_OP(opPlus, +)
 VALUE_BIN_OP(opMinus, -)
 VALUE_BIN_OP(opTimes, *)
-VALUE_BIN_OP(opDivide, /)
+
+Value Value::opDivide(Value va) {
+	if (type == VALUE_OBJECT) return val._obj->opDivide(va);
+	if (!isNumber() || !va.isNumber()) return ERROR_VALUE;
+	if (type == VALUE_DOUBLE || va.type == VALUE_DOUBLE) {
+		double self = floatValue(), other = va.floatValue();
+		return Value::ofFloat(self / other);
+	}
+	long long self = integerValue(), other = va.integerValue();
+	if (other == 0) return Value::error("Attempted division by zero.");
+	return Value::ofInt(self / other);
+}
+
 VALUE_BIN_OP(opEquals, ==)
 VALUE_BIN_OP(opLess, <)
 VALUE_BIN_OP(opGreater, >)
 
 Value Value::opRemainder(Value va) {
 	if (type == VALUE_OBJECT) return (*val._obj).opRemainder(va);
+	if (!isIntegral() || !va.isIntegral()) return ERROR_VALUE;
 	long long self = integerValue(), other = va.integerValue();
+	if (other == 0) return Value::error("Attempted division by zero.");
 	if (other == -1) return buildValue(0LL);
 	return buildValue(self % other);
 }
@@ -276,8 +303,24 @@ Value Value::opRemainder(Value va) {
 VALUE_BIN_OP_COERCE_INT(opBinaryAnd, &)
 VALUE_BIN_OP_COERCE_INT(opBinaryOr, |)
 VALUE_BIN_OP_COERCE_INT(opBinaryXor, ^)
-VALUE_BIN_OP_COERCE_INT(opLShift, <<)
-VALUE_BIN_OP_COERCE_INT(opRShift, >>)
+
+Value Value::opLShift(Value va) {
+	if (type == VALUE_OBJECT) return val._obj->opLShift(va);
+	if (!isIntegral()) return ERROR_VALUE;
+	if (!va.isIntegral()) return ERROR_VALUE;
+	long long self = integerValue(), other = va.integerValue();
+	if (other < 0 || other > 63) return Value::error("Attempted shift out of bounds.");
+	return buildValue(self << other);
+}
+
+Value Value::opRShift(Value va) {
+	if (type == VALUE_OBJECT) return val._obj->opRShift(va);
+	if (!isIntegral()) return ERROR_VALUE;
+	if (!va.isIntegral()) return ERROR_VALUE;
+	long long self = integerValue(), other = va.integerValue();
+	if (other < 0 || other > 63) return Value::error("Attempted shift out of bounds.");
+	return buildValue(self >> other);
+}
 
 #undef VALUE_BIN_OP_INT
 #undef VALUE_BIN_OP_FLT

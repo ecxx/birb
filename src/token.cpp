@@ -16,8 +16,6 @@ const char* Token::getErrorMessage() {
 			return "Unrecognised Token";
 		case TOKEN_ERR_UNT_STRING:
 			return "Unterminated String";
-		case TOKEN_ERR_UNT_CHAR:
-			return "Unterminated Character";
 		default:
 			return "Unknown Error";
 	}

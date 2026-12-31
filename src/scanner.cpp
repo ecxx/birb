@@ -132,9 +132,9 @@ Token Scanner::scanDoubleString() {
 Token Scanner::scanSingleString() {
 
 	while(peek() != '\'') {
-		if (!*it) return makeErrorToken(TOKEN_ERR_UNT_CHAR);
+		if (!*it) return makeErrorToken(TOKEN_ERR_UNT_STRING);
 		if (*it=='\\') {
-			if (!*++it) return makeErrorToken(TOKEN_ERR_UNT_CHAR);
+			if (!*++it) return makeErrorToken(TOKEN_ERR_UNT_STRING);
 		}
 		if (*it=='\n') line++;
 		advance();

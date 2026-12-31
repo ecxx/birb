@@ -43,7 +43,6 @@ typedef enum {
 	TOKEN_ERROR = 128,
 	TOKEN_ERR_UNRECOGNISED,
 	TOKEN_ERR_UNT_STRING,
-	TOKEN_ERR_UNT_CHAR,
 } TokenType;
 
 struct Token {
