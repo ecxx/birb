@@ -107,12 +107,20 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 			return debugInstSimple("OP_CLOSE_UPVALUE", offset);
 		case OP_CLASS:
 			return debugInstConstant("OP_CLASS", chunk, offset);
+		case OP_INHERIT:
+			return debugInstSimple("OP_INHERIT", offset);
 		case OP_METHOD:
 			return debugInstConstant("OP_METHOD", chunk, offset);
 		case OP_INVOKE:
 			return debugInstInvoke("OP_INVOKE", chunk, offset);
 		case OP_INVOKE_TAIL:
 			return debugInstInvoke("OP_INVOKE_TAIL", chunk, offset);
+		case OP_GETSUPER:
+			return debugInstConstant("OP_GETSUPER", chunk, offset);
+		case OP_INVOKE_SUPER:
+			return debugInstInvoke("OP_INVOKE_SUPER", chunk, offset);
+		case OP_INVOKE_SUPER_TAIL:
+			return debugInstInvoke("OP_INVOKE_SUPER_TAIL", chunk, offset);
 		default:
 			fprintf(stderr, "Unknown Opcode %d\n", inst);
 			return offset+1;

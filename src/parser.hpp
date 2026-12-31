@@ -99,6 +99,7 @@ struct Parser {
 
 	void dot();
 	void ths();
+	void supr();
 
 	size_t identifierConstant();
 	size_t identifierConstant(Token* tok);

@@ -66,6 +66,7 @@ struct Compiler {
 struct ClassCompiler {
 	Parser* parser;
 	Token className;
+	bool hasSuper;
 };
 
 #endif

@@ -77,6 +77,7 @@ struct BirbVM {
 	void setUpvalue(size_t loc);
 	InterpretResult readProperty(Value prop);
 	InterpretResult setProperty(Value prop);
+	InterpretResult readSuperProperty(Value prop);
 
 	UpvalueObject* captureUpvalue(size_t stackSlot);
 	void closeUpvalue(size_t start);
@@ -93,6 +94,7 @@ struct BirbVM {
 
 	InterpretResult invokeFromClass(ClassObject* cls, StringObject* name, int argc, bool isTailCall);
 	InterpretResult invoke(Value prop, int argc, bool isTailCall);
+	InterpretResult invokeSuper(Value prop, int argc, bool isTailCall);
 
 	void registerNative(NativeObject* object);
 

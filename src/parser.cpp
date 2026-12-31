@@ -69,7 +69,7 @@ ParseRule rules[] = {
 	[TOKEN_RETURN]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_TAILOUT]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_CLASS]			= {nullptr,		nullptr,	PREC_NONE},
-	[TOKEN_SUPER]			= {nullptr,		nullptr,	PREC_NONE},
+	[TOKEN_SUPER]			= {P::supr,		nullptr,	PREC_NONE},
 	[TOKEN_THIS]			= {P::ths,		nullptr,	PREC_NONE},
 	[TOKEN_PRINT]			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_IDENTIFIER]		= {P::variable,	nullptr,	PREC_NONE},
@@ -117,9 +117,11 @@ FunctionObject* Parser::endCompile() {
 void Parser::parsePrecedence(Precedence prec) {
 	advance();
 
+	bool old_assignflag = assignFlag;
 	assignFlag = prec <= PREC_ASSIGN;
 	ParseFn prefix = rules[previous.type].prefix;
 	if (prefix == nullptr) {
+		std::swap(old_assignflag, assignFlag);
 		return error("Expected expression.");
 	}
 	prefix(*this);
@@ -133,6 +135,8 @@ void Parser::parsePrecedence(Precedence prec) {
 	if (assignFlag && (match(TOKEN_EQUAL) || inPlaceOperator())) {
 		error("Invalid assignment target.");
 	}
+
+	std::swap(old_assignflag, assignFlag);
 }
 
 void Parser::decl() {
@@ -494,9 +498,22 @@ void Parser::clsDecl(bool constant) {
 	varDefine(glob);
 	Token className = previous;
 
-	ClassCompiler cc {this, className};
+	bool old_assignFlag = assignFlag;
+	ClassCompiler cc {this, className, false};
 	classCompilers.push_back(&cc);
 	classCompiler = &cc;
+
+	if (match(TOKEN_COLON)) {
+		consume(TOKEN_IDENTIFIER, "Expect superclass name.");
+		assignFlag = false;
+		variable();
+		compiler->scopeUp();
+		compiler->addLocal(Token::emptyToken(TOKEN_SUPER), true);
+		varDefine(0);
+		varGet(className);
+		writeByte(OP_INHERIT);
+		classCompiler->hasSuper = true;
+	}
 
 	varGet(className);
 	consume(TOKEN_LT_BRACE, "Expect '{' before class body.");
@@ -505,6 +522,11 @@ void Parser::clsDecl(bool constant) {
 	}
 	consume(TOKEN_RT_BRACE, "Expect '}' after class body.");
 	writeByte(OP_POP);
+
+	if (classCompiler->hasSuper) {
+		std::swap(old_assignFlag, assignFlag);
+		compiler->scopeDown();
+	}
 
 	classCompilers.pop_back();
 	if (classCompilers.empty()) classCompiler = nullptr;
@@ -565,10 +587,13 @@ void Parser::tailStmt() {
 	if (compiler->lastCallEnd != currentChunk()->code.size()) {
 		return error("Invalid tailout expression.");
 	}
+
 	if (currentChunk()->code[compiler->lastCall] == OP_CALL)
 		currentChunk()->code[compiler->lastCall] = OP_TAIL;
 	else if (currentChunk()->code[compiler->lastCall] == OP_INVOKE)
 		currentChunk()->code[compiler->lastCall] = OP_INVOKE_TAIL;
+	else if (currentChunk()->code[compiler->lastCall] == OP_INVOKE_SUPER)
+		currentChunk()->code[compiler->lastCall] = OP_INVOKE_SUPER_TAIL;
 	consume(TOKEN_SEMICOLON, "Expected ';' after return call");
 	writeByte(OP_RETURN);
 }
@@ -612,6 +637,35 @@ void Parser::ths() {
 		return error("Invocation of 'this' outside class.");
 	}
 	variable();
+}
+
+void Parser::supr() {
+	if (classCompiler == nullptr) {
+		return error("Invocation of 'super' outside class.");
+	} else if (classCompiler->hasSuper == false) {
+		return error("Invocation of 'super' in base class.");
+	}
+	consume(TOKEN_PERIOD, "Expect '.' after 'super'.");
+	consume(TOKEN_IDENTIFIER, "Expect superclass method name.");
+	size_t name = identifierConstant();
+
+	bool _assign = false;
+	std::swap(assignFlag, _assign);
+	varGet(Token::emptyToken(TOKEN_THIS));
+	std::swap(assignFlag, _assign);
+
+	if (match(TOKEN_LT_PEREN)) {
+		uint8_t argc = args();
+		varGet(Token::emptyToken(TOKEN_SUPER));
+		compiler->lastCall = currentChunk()->code.size();
+		writeConstant(OP_INVOKE_SUPER, name);
+		writeByte(argc);
+		compiler->lastCallEnd = currentChunk()->code.size();
+	} else {
+		varGet(Token::emptyToken(TOKEN_SUPER));
+		writeConstant(OP_GETSUPER, name);
+	}
+
 }
 
 size_t Parser::identifierConstant() {

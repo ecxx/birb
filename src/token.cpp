@@ -2,6 +2,10 @@
 
 #include "token.hpp"
 
+Token Token::emptyToken(TokenType t) {
+	return Token { std::string::iterator(), t, 0, 0 };
+}
+
 bool Token::isError() {
 	return type >= TOKEN_ERROR;
 }

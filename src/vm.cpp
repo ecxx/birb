@@ -201,6 +201,23 @@ InterpretResult BirbVM::setProperty(Value prop) {
 	return INTERPRET_OK;
 }
 
+InterpretResult BirbVM::readSuperProperty(Value prop) {
+	Object* o = prop.val._obj;
+	StringObject* property = (StringObject*) o;
+	ClassObject* superClass = (ClassObject*) stackTop().val._obj; stackPop();
+	InstanceObject* inst = (InstanceObject*) stackTop().val._obj; stackPop();
+
+	auto met = superClass->methods.find(property);
+	if (met != superClass->methods.end()) {
+		ClosureObject* method = (ClosureObject*) (met->second).val._obj;
+		BoundMethodObject* bind = new BoundMethodObject(inst, method);
+		stackPush(Value::ofObject(bind));
+		return INTERPRET_OK;
+	}
+	runtimeError("Undefined property %s.", property->toString());
+	return INTERPRET_RUNTIME_ERROR;
+}
+
 UpvalueObject* BirbVM::captureUpvalue(size_t stackSlot) {
 	if (upvalues.find(stackSlot) == upvalues.end()) {
 		UpvalueObject* uv = new UpvalueObject(stackSlot);
@@ -376,6 +393,13 @@ InterpretResult BirbVM::invoke(Value prop, int argc, bool isTailCall) {
 	return invokeFromClass(inst->cls, property, argc, isTailCall);
 }
 
+InterpretResult BirbVM::invokeSuper(Value prop, int argc, bool isTailCall) {
+	Object* o = prop.val._obj;
+	StringObject* property = (StringObject*) o;
+	ClassObject* superClass = (ClassObject*) stackTop().val._obj; stackPop();
+	return invokeFromClass(superClass, property, argc, isTailCall);
+}
+
 InterpretResult BirbVM::interpret() {
 
 #define EXIT_WITH_ERROR(e) \
@@ -546,6 +570,21 @@ InterpretResult BirbVM::interpret() {
 				stackPush(Value::ofObject(cls));
 				break;
 			}
+			case OP_INHERIT: {
+				ClassObject* cls = (ClassObject*) stackTop().val._obj;
+				Value super = stack[stack.size() - 2];
+				if (super.type != VALUE_OBJECT || super.val._obj->type != OBJ_CLASS) {
+					runtimeError("Attempted inheritance of non-class value");
+					return INTERPRET_RUNTIME_ERROR;
+				}
+				ClassObject* sup = (ClassObject*) super.val._obj;
+				if (sup == cls) {
+					runtimeError("Self-inheritance is not allowed");
+					return INTERPRET_RUNTIME_ERROR;
+				}
+				for (auto &[n, v] : sup->methods) cls->methods[n] = v;
+				stackPop(); break;
+			}
 			case OP_METHOD: {
 				StringObject* name = (StringObject*) readConstant().val._obj;
 				ClassObject* cls = (ClassObject*) stack[stack.size() - 2].val._obj;
@@ -565,6 +604,22 @@ InterpretResult BirbVM::interpret() {
 				val = readConstant();
 				jump = nextByte();
 				res = invoke(val, jump, true);
+				if (res != INTERPRET_OK) return res;
+				break;
+			case OP_INVOKE_SUPER:
+				val = readConstant();
+				jump = nextByte();
+				res = invokeSuper(val, jump, false);
+				if (res != INTERPRET_OK) return res;
+				break;
+			case OP_INVOKE_SUPER_TAIL:
+				val = readConstant();
+				jump = nextByte();
+				res = invokeSuper(val, jump, true);
+				if (res != INTERPRET_OK) return res;
+				break;
+			case OP_GETSUPER:
+				res = readSuperProperty(readConstant());
 				if (res != INTERPRET_OK) return res;
 				break;
 			case OP_RETURN:

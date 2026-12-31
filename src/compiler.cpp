@@ -78,7 +78,14 @@ size_t Compiler::findLocal(Token tok) {
 		return SZ_NOTFOUND;
 	}
 	for (std::vector<Local>::reverse_iterator it = locals.rbegin(); it != locals.rend(); it++) {
-		if (tok.equal(it->name)) {
+		if (tok.type == TOKEN_SUPER) {
+			if (it->name.type == TOKEN_SUPER) {
+				if (it->depth == LOCAL_UNINT) {
+					parser->error("Access of variable during initialisation.");
+				}
+				return std::distance(it, locals.rend()) - 1;
+			}
+		} else if (tok.equal(it->name)) {
 			if (it->depth == LOCAL_UNINT) {
     			parser->error("Access of variable during initialisation.");
     		}

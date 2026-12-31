@@ -52,6 +52,8 @@ struct Token {
 	size_t length;
 	size_t line;
 
+	static Token emptyToken(TokenType t);
+
 	bool isError();
 	const char* getErrorMessage();
 
