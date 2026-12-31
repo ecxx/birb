@@ -12,7 +12,6 @@ namespace {
 		if constexpr (std::is_same_v<T, long long>) return Value::ofInt(x);
 		else if constexpr (std::is_same_v<T, double>) return Value::ofFloat(x);
 		else if constexpr (std::is_same_v<T, bool>) return Value::ofBool(x);
-		else if constexpr (std::is_same_v<T, uint32_t>) return Value::ofChar(x);
 		else static_assert(sizeof(T) == 0, "buildValue: unsupported type");
 	}
 
@@ -49,6 +48,12 @@ Value Value::ofBool(bool b) {
 Value Value::ofObject(Object* o) {
 	Value val = Value(VALUE_OBJECT);
 	val.val._obj = o;
+	return val;
+}
+
+Value Value::error(const char* message) {
+	Value val = Value(VALUE_ERROR);
+	val.val._err = message;
 	return val;
 }
 

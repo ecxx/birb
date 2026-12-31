@@ -426,14 +426,14 @@ InterpretResult BirbVM::interpret() {
     	Value b = stackPop(), a = stackPop();\
 		Value v = a.op(b); \
 		if (v.type != VALUE_ERROR) stackPush(v);\
-		else EXIT_WITH_ERROR("Invalid Operation");\
+		else EXIT_WITH_ERROR(v.val._err);\
     } while (false)
 
 #define VM_UNARY_OP(op) \
 	do { \
 		Value v = (stackPop().op()); \
 		if (v.type != VALUE_ERROR) stackPush(v); \
-		else EXIT_WITH_ERROR("Invalid Operation"); \
+		else EXIT_WITH_ERROR(v.val._err); \
 	} while (false);
 
 	for (;;) {

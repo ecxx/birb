@@ -51,6 +51,9 @@ struct Object {
 
 	virtual void trace(GC* gc) = 0;
 
+	virtual Value opSquare(Value property);
+	virtual Value opSquareSet(Value property);
+
 };
 
 #endif

@@ -23,6 +23,7 @@ struct Value {
 		double _flt;
 		bool _bool;
 		Object* _obj;
+		const char* _err;
 	} val;
 
 	Value();
@@ -32,6 +33,7 @@ struct Value {
 	static Value ofFloat(double f);
 	static Value ofBool(bool b);
 	static Value ofObject(Object* o);
+	static Value error(const char* message);
 
 	void printDef(FILE* fd = stdout);
 	void printVal(FILE* fd = stdout);
@@ -79,6 +81,6 @@ template<> struct std::hash<Value> {
 	std::size_t operator()(Value const& s) const noexcept;
 };
 
-static const Value ERROR_VALUE = Value(VALUE_ERROR);
+static const Value ERROR_VALUE = Value::error("Invalid Operation");
 
 #endif

@@ -48,3 +48,6 @@ Value Object::opBinaryOr(Value) { return ERROR_VALUE; };
 Value Object::opBinaryXor(Value) { return ERROR_VALUE; };
 Value Object::opLShift(Value) { return ERROR_VALUE; };
 Value Object::opRShift(Value) { return ERROR_VALUE; };
+
+Value Object::opSquare(Value) { return ERROR_VALUE; };
+Value Object::opSquareSet(Value) { return ERROR_VALUE; };

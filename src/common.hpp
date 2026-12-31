@@ -15,6 +15,12 @@ typedef enum {
 	FNTYPE_SCRIPT,
 } FunctionType;
 
+typedef enum {
+	INTERPRET_OK,
+	INTERPRET_COMPILE_ERROR,
+	INTERPRET_RUNTIME_ERROR
+} InterpretResult;
+
 #define DEBUG_TRACE_EXECUTION
 #define DEBUG_TRACE_COMPILE
 //#define DEBUG_GC_FORCE
