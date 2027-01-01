@@ -288,44 +288,15 @@ void BirbVM::closeUpvaluesAbove(size_t minimum) {
 }
 
 InterpretResult BirbVM::callClosure(ClosureObject* cl, int argc) {
-	FunctionObject* fn = cl->function;
-	if (fn->arity != argc) {
-		if (fn->className != nullptr) {
-			runtimeError("Function <%s.%s> expected %d arguments but got %d.", 
-				fn->className->toString(), fn->name->toString(), fn->arity, argc);
-		} else if (fn->name != nullptr) {
-			runtimeError("Function <%s> expected %d arguments but got %d.", 
-				fn->name->toString(), fn->arity, argc);
-		} else {
-			runtimeError("Function expected %d arguments but got %d.", 
-				fn->arity, argc);
-		}
-		return INTERPRET_RUNTIME_ERROR;
-	}
 	if (frames.size() == BIRB_VM_FRAME_MAX) {
 		runtimeError("Stack Overflow.");
 		return INTERPRET_RUNTIME_ERROR;
 	}
-	frames.push_back({cl, fn->chunk.code.begin(), stack.size()-argc-1});
+	frames.push_back({cl, cl->function->chunk.code.begin(), stack.size()-argc-1});
 	return INTERPRET_OK;
 }
 
 InterpretResult BirbVM::tailClosure(ClosureObject* cl, int argc) {
-	FunctionObject* fn = cl->function;
-	if (fn->arity != argc) {
-		if (fn->className != nullptr) {
-			runtimeError("Function <%s.%s> expected %d arguments but got %d.", 
-				fn->className->toString(), fn->name->toString(), fn->arity, argc);
-		} else if (fn->name != nullptr) {
-			runtimeError("Function <%s> expected %d arguments but got %d.", 
-				fn->name->toString(), fn->arity, argc);
-		} else {
-			runtimeError("Function expected %d arguments but got %d.", 
-				fn->arity, argc);
-		}
-		return INTERPRET_RUNTIME_ERROR;
-	}
-
 	Frame *f = &frames.back();
 	size_t slot = f->slots;
 	size_t newslot = stack.size()-argc-1;
@@ -338,12 +309,27 @@ InterpretResult BirbVM::tailClosure(ClosureObject* cl, int argc) {
 	while (stack.size() > f->slots+argc+1) stack.pop_back();
 	
 	f->closure = cl;
-	f->ip = fn->chunk.code.begin();
+	f->ip = cl->function->chunk.code.begin();
 
 	return INTERPRET_OK;
 }
 
 InterpretResult BirbVM::call(ClosureObject* f, int argc, bool isTailCall) {
+	FunctionObject* fn = f->function;
+	if (fn->arity != argc) {
+		if (fn->className != nullptr) {
+			runtimeError("Function <%s.%s> expected %d arguments but got %d.", 
+				fn->className->toString(), fn->name->toString(), fn->arity, argc);
+		} else if (fn->name != nullptr) {
+			runtimeError("Function <%s> expected %d arguments but got %d.", 
+				fn->name->toString(), fn->arity, argc);
+		} else {
+			runtimeError("Function expected %d arguments but got %d.", 
+				fn->arity, argc);
+		}
+		return INTERPRET_RUNTIME_ERROR;
+	}
+
 	if (isTailCall) {
 		return tailClosure(f, argc);
 	} else {
