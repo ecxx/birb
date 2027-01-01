@@ -86,7 +86,6 @@ struct BirbVM {
 
 	InterpretResult callVal(Value v, int argc, bool isTailCall);
 
-	InterpretResult invokeFromClass(ClassObject* cls, StringObject* name, int argc, bool isTailCall);
 	InterpretResult invoke(Value prop, int argc, bool isTailCall);
 	InterpretResult invokeSuper(Value prop, int argc, bool isTailCall);
 

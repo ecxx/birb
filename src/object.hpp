@@ -16,7 +16,8 @@ typedef enum {
 	OBJ_UPVALUE,
 	OBJ_CLASS,
 	OBJ_INSTANCE,
-	OBJ_BOUND_METHOD
+	OBJ_BOUND_METHOD,
+	OBJ_BOUND_NATIVE,
 } ObjectType;
 
 struct Object {
@@ -53,8 +54,11 @@ struct Object {
 
 	virtual Value opProperty(Value property);
 	virtual Value opPropertySet(Value property, Value val);
+	virtual Value bindProperty(Value property);
 	virtual Value opSquare(Value property);
 	virtual Value opSquareSet(Value property);
+
+	virtual Value bind(Object* receiver);
 
 };
 

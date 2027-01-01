@@ -1,5 +1,6 @@
 #include "closure.hpp"
 
+#include "class.hpp"
 #include "function.hpp"
 #include "gc.hpp"
 
@@ -32,4 +33,8 @@ void ClosureObject::printVal(FILE* fd) {
 void ClosureObject::trace(GC* gc) {
 	gc->mark(function);
 	for (UpvalueObject* uv : upvalues) gc->mark(uv);
+}
+
+Value ClosureObject::bind(Object* receiver) {
+	return Value::ofObject(new BoundMethodObject(receiver, this));
 }

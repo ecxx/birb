@@ -32,6 +32,8 @@ struct ClosureObject : public Object {
 
 	void trace(GC* gc) override;
 
+	Value bind(Object* receiver) override;
+
 };
 
 #endif

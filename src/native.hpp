@@ -17,12 +17,13 @@ struct NativeObject : public Object {
 	void* userdata = nullptr;
 
 	NativeObject(BirbNativeFn fn, int a, std::string n);
-	~NativeObject();
 
 	void printDef(FILE* fd) override;
 	void printVal(FILE* fd) override;
 
 	void trace(GC*) override {}
+
+	Value bind(Object* receiver) override;
 
 };
 

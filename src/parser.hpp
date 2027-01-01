@@ -88,7 +88,7 @@ struct Parser {
 
 	size_t clsName(const char* message, bool constant);
 	void clsDecl(bool constant = false);
-	void method();
+	void method(bool constant = false);
 
 	void call();
 	size_t args();

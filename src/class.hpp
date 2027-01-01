@@ -9,10 +9,13 @@ struct ClosureObject;
 struct StringObject;
 struct Value;
 
+typedef InstanceObject* (*BirbAllocFn)(ClassObject* cls);
+
 struct ClassObject : public Object {
 	StringObject* name;
 	std::unordered_map<StringObject*, Value> methods {};
-	ClosureObject* init = nullptr;
+	Value init = VALUE_NIL;
+	BirbAllocFn allocator = nullptr;
 
 	ClassObject(StringObject* name);
 
@@ -34,16 +37,17 @@ struct InstanceObject : public Object {
 
 	Value opProperty(Value property) override;
 	Value opPropertySet(Value property, Value val) override;
+	Value bindProperty(Value property) override;
 
 	void trace(GC* gc) override;
 
 };
 
 struct BoundMethodObject : public Object {
-	InstanceObject* inst;
+	Object* target;
 	ClosureObject* method;
 
-	BoundMethodObject(InstanceObject* inst, ClosureObject* cl);
+	BoundMethodObject(Object* target, ClosureObject* cl);
 
 	void printDef(FILE* fd) override;
 	void printVal(FILE* fd) override;

@@ -409,6 +409,8 @@ void Parser::varDecl() {
 void Parser::constDecl() {
 	if (match(TOKEN_FN)) {
 		return fnDecl(true);
+	} else if (match(TOKEN_CLASS)) {
+		return clsDecl(true);
 	}
 	size_t glob = varName("Expected variable name after 'const'.", true);
 	consume(TOKEN_EQUAL, "Expected '=' after constant name.");
@@ -534,7 +536,7 @@ void Parser::clsDecl(bool constant) {
 	else classCompiler = classCompilers.back();
 }
 
-void Parser::method() {
+void Parser::method(bool constant = false) {
 	consume(TOKEN_IDENTIFIER, "Expect method name.");
 	size_t name = identifierConstant();
 	FunctionType type = (previous.length == 4 && std::equal(previous.start, previous.start + 4, "init"))

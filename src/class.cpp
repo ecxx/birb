@@ -2,6 +2,7 @@
 
 #include "closure.hpp"
 #include "gc.hpp"
+#include "native.hpp"
 #include "string.hpp"
 #include "value.hpp"
 
@@ -19,7 +20,7 @@ void ClassObject::printVal(FILE* fd) {
 
 void ClassObject::trace(GC* gc) {
 	gc->mark(name);
-	if (init) gc->mark(init);
+	gc->mark(init);
 	for (auto &[name, val] : methods) {
 		gc->mark(name);
 		gc->mark(val);
@@ -49,14 +50,9 @@ Value InstanceObject::opProperty(Value prop) {
 	}
 
 	auto met = cls->methods.find(property);
-	if (met != cls->methods.end()) {
-		ClosureObject* method = (ClosureObject*) (met->second).val._obj;
-		BoundMethodObject* bind = new BoundMethodObject(this, method);
-		return Value::ofObject(bind);
-	}
+	if (met != cls->methods.end()) return met->second;
 
 	return Value::error("Undefined property %s.");
-
 }
 
 Value InstanceObject::opPropertySet(Value prop, Value val) {
@@ -65,6 +61,26 @@ Value InstanceObject::opPropertySet(Value prop, Value val) {
 
 	fields[property] = val;
 	return val;
+}
+
+Value InstanceObject::bindProperty(Value prop) {
+
+	Object* o = prop.val._obj;
+	StringObject* property = (StringObject*) o;
+
+	auto field = fields.find(property);
+	if (field != fields.end()) {
+		return field->second;
+	}
+
+	auto met = cls->methods.find(property);
+	if (met != cls->methods.end()) {
+		Value unbound = met->second;
+		if (unbound.type == VALUE_OBJECT) return unbound.val._obj->bind(this);
+		return unbound;
+	}
+
+	return Value::error("Undefined property %s.");
 }
 
 void InstanceObject::trace(GC* gc) {
@@ -77,10 +93,10 @@ void InstanceObject::trace(GC* gc) {
 
 
 BoundMethodObject::BoundMethodObject(
-	InstanceObject* in, 
+	Object* in, 
 	ClosureObject* cl) : 
 	Object(OBJ_BOUND_METHOD) {
-	inst = in;
+	target = in;
 	method = cl;
 }
 
@@ -93,6 +109,6 @@ void BoundMethodObject::printVal(FILE* fd) {
 }
 
 void BoundMethodObject::trace(GC* gc) {
-	gc->mark(inst);
+	gc->mark(target);
 	gc->mark(method);
 }

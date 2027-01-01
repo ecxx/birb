@@ -52,5 +52,14 @@ Value Object::opRShift(Value) { return ERROR_VALUE; };
 Value Object::opProperty(Value) { return Value::error("Invalid target of '.' operator."); };
 Value Object::opPropertySet(Value,Value) { return Value::error("Invalid target of '.' operator."); };
 
+Value Object::bindProperty(Value prop) {
+	Value unbound = opProperty(prop);
+	if (unbound.type == VALUE_OBJECT) return unbound.val._obj->bind(this);
+	return unbound;
+}
+
+
 Value Object::opSquare(Value) { return Value::error("Invalid target of [] operator."); };
 Value Object::opSquareSet(Value) { return Value::error("Invalid target of [] operator."); };
+
+Value Object::bind(Object*) { return Value::ofObject(this); }

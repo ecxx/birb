@@ -7,6 +7,7 @@
 #include "function.hpp"
 #include "gc.hpp"
 #include "native.hpp"
+#include "nativeclass.hpp"
 #include "parser.hpp"
 #include "string.hpp"
 
@@ -164,7 +165,7 @@ InterpretResult BirbVM::readProperty(Value prop) {
 		return INTERPRET_RUNTIME_ERROR;
 	}
 
-	Value res = target.val._obj->opProperty(prop);
+	Value res = target.val._obj->bindProperty(prop);
 	if (res.type == VALUE_ERROR) {
 		runtimeError(res.val._err, property->toString());
 		return INTERPRET_RUNTIME_ERROR;
@@ -202,11 +203,18 @@ InterpretResult BirbVM::readSuperProperty(Value prop) {
 	ClassObject* superClass = (ClassObject*) stackTop().val._obj; stackPop();
 	InstanceObject* inst = (InstanceObject*) stackTop().val._obj; stackPop();
 
+	if (property == S_INIT && superClass->init != VALUE_NIL) {
+		if (superClass->init == VALUE_OBJECT)
+			stackPush(superClass->init.val._obj->bind(inst));
+		else stackPush(superClass->init);
+		return INTERPRET_OK;
+	}
+
 	auto met = superClass->methods.find(property);
 	if (met != superClass->methods.end()) {
-		ClosureObject* method = (ClosureObject*) (met->second).val._obj;
-		BoundMethodObject* bind = new BoundMethodObject(inst, method);
-		stackPush(Value::ofObject(bind));
+		if (met->second.type == VALUE_OBJECT)
+			stackPush((met->second).val._obj->bind(inst));
+		else stackPush(met->second);
 		return INTERPRET_OK;
 	}
 	runtimeError("Undefined property %s.", property->toString());
@@ -325,10 +333,26 @@ InterpretResult BirbVM::callNative(NativeObject* fn, int argc) {
 
 InterpretResult BirbVM::callClass(ClassObject* cls, int argc, bool isTailCall) {
 	size_t callee = stack.size() - argc - 1;
-	InstanceObject* inst = new InstanceObject(cls);
+	InstanceObject* inst = cls->allocator ? cls->allocator(cls) : new InstanceObject(cls);
+	if (inst == nullptr) return INTERPRET_RUNTIME_ERROR;
 	stack[callee] = Value::ofObject(inst);
 
-	if (cls->init != nullptr) return call(cls->init, argc, isTailCall);
+	if (cls->init.type == VALUE_OBJECT) {
+		switch (cls->init.val._obj->type) {
+			case OBJ_NATIVE:
+				InterpretResult res = callVal(cls->init, argc, isTailCall);
+				stackPop(); stackPush(Value::ofObject(inst));
+				return res;
+			case OBJ_CLOSURE:
+				return callVal(cls->init, argc, isTailCall);
+			default:
+				runtimeError("Class <%s> has an invalid initialiser type.", cls->name->toString());
+				return INTERPRET_RUNTIME_ERROR;
+		}
+	} else if (cls->init.type != VALUE_NIL) {
+		runtimeError("Class <%s> has an invalid initialiser type.", cls->name->toString());
+		return INTERPRET_RUNTIME_ERROR;
+	}
 	
 	if (argc != 0) {
 		runtimeError("Class <%s> expected 0 arguments but got %d.", cls->name->toString(), argc);
@@ -348,8 +372,13 @@ InterpretResult BirbVM::callVal(Value v, int argc, bool isTailCall) {
 				return callClass((ClassObject*)v.val._obj, argc, isTailCall);
 			case OBJ_BOUND_METHOD: {
 				BoundMethodObject* met = (BoundMethodObject*) v.val._obj;
-				stack[stack.size() - argc - 1] = Value::ofObject(met->inst);
+				stack[stack.size() - argc - 1] = Value::ofObject(met->target);
 				return call(met->method, argc, isTailCall);
+			}
+			case OBJ_BOUND_NATIVE: {
+				BoundNativeObject* met = (BoundNativeObject*) v.val._obj;
+				stack[stack.size() - argc - 1] = Value::ofObject(met->target);
+				return callNative(met->method, argc);
 			}
 			default: break;
 		}
@@ -358,41 +387,40 @@ InterpretResult BirbVM::callVal(Value v, int argc, bool isTailCall) {
 	return INTERPRET_RUNTIME_ERROR;
 }
 
-InterpretResult BirbVM::invokeFromClass(ClassObject* cls, StringObject* name, int argc, bool isTailCall) {
-	auto met = cls->methods.find(name);
-	if (met == cls->methods.end()) {
-		runtimeError("Undefined property %s.", name->toString());
-		return INTERPRET_RUNTIME_ERROR;
-	}
-	return callVal(met->second, argc, isTailCall);
-}
-
 InterpretResult BirbVM::invoke(Value prop, int argc, bool isTailCall) {
 	Object* o = prop.val._obj;
 	StringObject* property = (StringObject*) o;
 
 	Value target = stack[stack.size() - argc - 1]; 
-	if (target.type != VALUE_OBJECT || target.val._obj->type != OBJ_INSTANCE) {
+	if (target.type != VALUE_OBJECT) {
 		runtimeError("Invalid target of '.' operator.");
 		return INTERPRET_RUNTIME_ERROR;
 	}
 
-	InstanceObject* inst = (InstanceObject*) target.val._obj;
-
-	auto field = inst->fields.find(property);
-	if (field != inst->fields.end()) {
-		stack[stack.size() - argc - 1] = field->second;
-		return callVal(field->second, argc, isTailCall);
+	Value res = target.val._obj->opProperty(prop);
+	if (res.type == VALUE_ERROR) {
+		runtimeError(res.val._err, property->toString());
+		return INTERPRET_RUNTIME_ERROR;
 	}
 
-	return invokeFromClass(inst->cls, property, argc, isTailCall);
+	return callVal(res, argc, isTailCall);
 }
 
 InterpretResult BirbVM::invokeSuper(Value prop, int argc, bool isTailCall) {
 	Object* o = prop.val._obj;
 	StringObject* property = (StringObject*) o;
 	ClassObject* superClass = (ClassObject*) stackTop().val._obj; stackPop();
-	return invokeFromClass(superClass, property, argc, isTailCall);
+
+	if (property == S_INIT && superClass->init != VALUE_NIL) {
+		return callVal(superClass->init, argc, isTailCall);
+	}
+
+	auto met = superClass->methods.find(property);
+	if (met == superClass->methods.end()) {
+		runtimeError("Undefined property %s.", property->toString());
+		return INTERPRET_RUNTIME_ERROR;
+	}
+	return callVal(met->second, argc, isTailCall);
 }
 
 InterpretResult BirbVM::interpret() {
@@ -565,14 +593,16 @@ InterpretResult BirbVM::interpret() {
 					return INTERPRET_RUNTIME_ERROR;
 				}
 				for (auto &[n, v] : sup->methods) cls->methods[n] = v;
+				cls->allocator = sup->allocator;
+				cls->init = sup->init;
 				stackPop(); break;
 			}
 			case OP_METHOD: {
 				StringObject* name = (StringObject*) readConstant().val._obj;
 				ClassObject* cls = (ClassObject*) stack[stack.size() - 2].val._obj;
 				Value method = stackTop();
-				cls->methods[name] = method;
-				if (name == S_INIT) cls->init = (ClosureObject*) method.val._obj;
+				if (name == S_INIT) cls->init = method;
+				else cls->methods[name] = method;
 				stackPop();
 				break;
 			}
