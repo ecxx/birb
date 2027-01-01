@@ -71,6 +71,8 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 			return debugInstSimple("OP_POP", offset);
 		case OP_DUP:
 			return debugInstSimple("OP_DUP", offset);
+		case OP_DUP2:
+			return debugInstSimple("OP_DUP2", offset);
 		case OP_DEFGLOB:
 			return debugInstConstant("OP_DEFGLOB", chunk, offset);
 		case OP_GETGLOB:
@@ -84,11 +86,15 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 		case OP_GETUPV:
 			return debugInstVarInt("OP_GETUPV", chunk, offset);
 		case OP_SETUPV:
-			return debugInstConstant("OP_SETUPV", chunk, offset);
+			return debugInstVarInt("OP_SETUPV", chunk, offset);
 		case OP_GETPROP:
 			return debugInstConstant("OP_GETPROP", chunk, offset);
 		case OP_SETPROP:
-			return debugInstVarInt("OP_SETPROP", chunk, offset);
+			return debugInstConstant("OP_SETPROP", chunk, offset);
+		case OP_GETINDEX:
+			return debugInstSimple("OP_GETINDEX", offset);
+		case OP_SETINDEX:
+			return debugInstSimple("OP_SETINDEX", offset);
 		case OP_JMP:
 			return debugInstJump("OP_JMP", chunk, offset);
 		case OP_J_TRUE:

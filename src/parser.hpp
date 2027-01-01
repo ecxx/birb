@@ -95,6 +95,8 @@ struct Parser {
 	void returnStmt();
 	void tailStmt();
 
+	void index();
+
 	void writeReturn();
 
 	void dot();

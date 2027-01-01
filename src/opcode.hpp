@@ -44,6 +44,7 @@ typedef enum {
 
 	OP_POP,
 	OP_DUP,
+	OP_DUP2,
 
 	OP_DEFGLOB,
 	OP_GETGLOB,
@@ -57,6 +58,9 @@ typedef enum {
 
 	OP_GETPROP,
 	OP_SETPROP,
+
+	OP_GETINDEX,
+	OP_SETINDEX,
 
 	OP_JMP,
 	OP_J_TRUE,

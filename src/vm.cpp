@@ -221,6 +221,45 @@ InterpretResult BirbVM::readSuperProperty(Value prop) {
 	return INTERPRET_RUNTIME_ERROR;
 }
 
+InterpretResult BirbVM::readIndex() {
+	Value key = stackTop(); stackPop();
+	Value target = stackTop(); stackPop();
+	
+	if (target.type != VALUE_OBJECT) {
+		runtimeError("Invalid target of '[]' operator.");
+		return INTERPRET_RUNTIME_ERROR;
+	}
+
+	Value res = target.val._obj->opIndex(key);
+	if (res.type == VALUE_ERROR) {
+		runtimeError("%s", res.val._err);
+		return INTERPRET_RUNTIME_ERROR;
+	}
+
+	stackPush(res);
+	return INTERPRET_OK;
+}
+
+InterpretResult BirbVM::setIndex() {
+	Value value = stackTop(); stackPop();
+	Value key = stackTop(); stackPop();
+	Value target = stackTop(); stackPop();
+	
+	if (target.type != VALUE_OBJECT) {
+		runtimeError("Invalid target of '[]' operator.");
+		return INTERPRET_RUNTIME_ERROR;
+	}
+
+	Value res = target.val._obj->opIndexSet(key,value);
+	if (res.type == VALUE_ERROR) {
+		runtimeError("%s", res.val._err);
+		return INTERPRET_RUNTIME_ERROR;
+	}
+
+	stackPush(res);
+	return INTERPRET_OK;
+}
+
 UpvalueObject* BirbVM::captureUpvalue(size_t stackSlot) {
 	if (upvalues.find(stackSlot) == upvalues.end()) {
 		UpvalueObject* uv = new UpvalueObject(stackSlot);
@@ -339,10 +378,11 @@ InterpretResult BirbVM::callClass(ClassObject* cls, int argc, bool isTailCall) {
 
 	if (cls->init.type == VALUE_OBJECT) {
 		switch (cls->init.val._obj->type) {
-			case OBJ_NATIVE:
+			case OBJ_NATIVE: {
 				InterpretResult res = callVal(cls->init, argc, isTailCall);
 				stackPop(); stackPush(Value::ofObject(inst));
 				return res;
+			}
 			case OBJ_CLOSURE:
 				return callVal(cls->init, argc, isTailCall);
 			default:
@@ -496,6 +536,13 @@ InterpretResult BirbVM::interpret() {
 				break;
 			case OP_POP: stackPop(); break;
 			case OP_DUP: stackPush(stackTop()); break;
+			case OP_DUP2: {
+				Value b = stackTop();
+				Value a = stack[stack.size() - 2];
+				stackPush(a);
+				stackPush(b);
+				break;
+			}
 			case OP_DEFGLOB:
 				defineGlobal(readConstant());
 				break;
@@ -525,6 +572,14 @@ InterpretResult BirbVM::interpret() {
 				break;
 			case OP_SETPROP:
 				res = setProperty(readConstant());
+				if (res != INTERPRET_OK) return res;
+				break;
+			case OP_GETINDEX:
+				res = readIndex();
+				if (res != INTERPRET_OK) return res;
+				break;
+			case OP_SETINDEX:
+				res = setIndex();
 				if (res != INTERPRET_OK) return res;
 				break;
 			case OP_JMP:

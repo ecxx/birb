@@ -4,10 +4,12 @@
 #include <unordered_map>
 
 #include "object.hpp"
+#include "value.hpp"
 
+struct ClassObject;
 struct ClosureObject;
+struct InstanceObject;
 struct StringObject;
-struct Value;
 
 typedef InstanceObject* (*BirbAllocFn)(ClassObject* cls);
 

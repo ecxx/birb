@@ -59,7 +59,7 @@ Value Object::bindProperty(Value prop) {
 }
 
 
-Value Object::opSquare(Value) { return Value::error("Invalid target of [] operator."); };
-Value Object::opSquareSet(Value) { return Value::error("Invalid target of [] operator."); };
+Value Object::opIndex(Value) { return Value::error("Invalid target of '[]' operator."); };
+Value Object::opIndexSet(Value,Value) { return Value::error("Invalid target of '[]' operator."); };
 
 Value Object::bind(Object*) { return Value::ofObject(this); }

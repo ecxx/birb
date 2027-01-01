@@ -72,6 +72,8 @@ struct BirbVM {
 	InterpretResult readProperty(Value prop);
 	InterpretResult setProperty(Value prop);
 	InterpretResult readSuperProperty(Value prop);
+	InterpretResult readIndex();
+	InterpretResult setIndex();
 
 	UpvalueObject* captureUpvalue(size_t stackSlot);
 	void closeUpvalue(size_t start);

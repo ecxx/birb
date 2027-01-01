@@ -27,7 +27,7 @@ ParseRule rules[] = {
 	[TOKEN_RT_PEREN] 		= {nullptr, 	nullptr,	PREC_NONE},
 	[TOKEN_LT_BRACE] 		= {nullptr, 	nullptr,	PREC_NONE},
 	[TOKEN_RT_BRACE] 		= {nullptr, 	nullptr,	PREC_NONE},
-	[TOKEN_LT_SQUARE] 		= {nullptr, 	nullptr,	PREC_NONE},
+	[TOKEN_LT_SQUARE] 		= {nullptr, 	P::index,	PREC_MEMBER},
 	[TOKEN_RT_SQUARE] 		= {nullptr, 	nullptr,	PREC_NONE},
 	[TOKEN_COMMA] 			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_PERIOD]			= {nullptr, 	P::dot,		PREC_MEMBER},
@@ -536,7 +536,7 @@ void Parser::clsDecl(bool constant) {
 	else classCompiler = classCompilers.back();
 }
 
-void Parser::method(bool constant = false) {
+void Parser::method(bool constant) {
 	consume(TOKEN_IDENTIFIER, "Expect method name.");
 	size_t name = identifierConstant();
 	FunctionType type = (previous.length == 4 && std::equal(previous.start, previous.start + 4, "init"))
@@ -599,6 +599,22 @@ void Parser::tailStmt() {
 		currentChunk()->code[compiler->lastCall] = OP_INVOKE_SUPER_TAIL;
 	consume(TOKEN_SEMICOLON, "Expected ';' after return call");
 	writeByte(OP_RETURN);
+}
+
+void Parser::index() {
+	expr();
+	consume(TOKEN_RT_SQUARE, "Expect ']' after index access.");
+	InstCode op;
+	if (assignFlag && match(TOKEN_EQUAL)) {
+		expr();
+		writeByte(OP_SETINDEX);
+	} else if (assignFlag && (op = inPlaceOperator())) {
+		writeByte(OP_GETINDEX);
+		expr();
+		writeByte(op, OP_SETINDEX);
+	} else {
+		writeByte(OP_GETINDEX);
+	}
 }
 
 void Parser::writeReturn() {

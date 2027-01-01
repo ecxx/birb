@@ -55,8 +55,8 @@ struct Object {
 	virtual Value opProperty(Value property);
 	virtual Value opPropertySet(Value property, Value val);
 	virtual Value bindProperty(Value property);
-	virtual Value opSquare(Value property);
-	virtual Value opSquareSet(Value property);
+	virtual Value opIndex(Value key);
+	virtual Value opIndexSet(Value key, Value val);
 
 	virtual Value bind(Object* receiver);
 
