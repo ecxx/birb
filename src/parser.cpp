@@ -609,7 +609,7 @@ void Parser::index() {
 		expr();
 		writeByte(OP_SETINDEX);
 	} else if (assignFlag && (op = inPlaceOperator())) {
-		writeByte(OP_GETINDEX);
+		writeByte(OP_DUP2, OP_GETINDEX);
 		expr();
 		writeByte(op, OP_SETINDEX);
 	} else {

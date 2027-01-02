@@ -1,5 +1,6 @@
 #include "vm.hpp"
 
+#include "builtin.hpp"
 #include "chunk.hpp"
 #include "class.hpp"
 #include "closure.hpp"
@@ -19,7 +20,7 @@ BirbVM::BirbVM() {
 	std::string init = "init";
 	S_INIT = StringObject::intern(init.begin(), init.end());
 
-	populateDefaultNatives(this);
+	birbPopulateBuiltins(this);
 }
 
 BirbVM::~BirbVM() {
@@ -349,8 +350,11 @@ InterpretResult BirbVM::callNative(NativeObject* fn, int argc) {
 		return INTERPRET_RUNTIME_ERROR;
 	}
 	size_t callee = stack.size() - argc - 1;
-	if (!fn->function(this, argc, fn->userdata)) return INTERPRET_RUNTIME_ERROR;
-	Value result = stackPop();
+
+	NativeFrame frame(this, argc, callee);
+	if (fn->function(frame, fn->userdata)) return INTERPRET_RUNTIME_ERROR;
+
+	Value result = frame.result;
 	stack.resize(callee);
 	stackPush(result);
 	return INTERPRET_OK;
@@ -720,13 +724,13 @@ InterpretResult BirbVM::interpret(std::string source) {
 #endif
 
 	InterpretResult res = interpret();
-	if (res == INTERPRET_RUNTIME_ERROR) resetStack();
+	if (res != INTERPRET_OK) resetStack();
 	return res;
 }
 
 void BirbVM::registerNative(NativeObject* object) {
 	stackPush(Value::ofObject(object));
-	defineGlobal(Value::ofObject(StringObject::intern(object->name.begin(), object->name.end())));
+	defineGlobal(Value::ofObject(object->internedName()));
 }
 
 void BirbVM::runtimeError(const char* format, ...) {

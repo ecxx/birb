@@ -4,10 +4,26 @@
 #include <string>
 
 #include "object.hpp"
+#include "value.hpp"
 
 struct BirbVM;
+struct StringObject;
 
-typedef bool (*BirbNativeFn)(BirbVM* vm, int argc, void* userdata);
+struct NativeFrame {
+
+	BirbVM* vm;
+	int argc;
+	size_t base;
+	Value result = VALUE_NIL;
+
+	NativeFrame(BirbVM* vm, int argc, size_t base);
+
+	Value getThis();
+	Value getArg(int argn);
+
+};
+
+typedef int (*BirbNativeFn)(NativeFrame& args, void* userdata);
 
 struct NativeObject : public Object {
 
@@ -20,10 +36,12 @@ struct NativeObject : public Object {
 
 	void printDef(FILE* fd) override;
 	void printVal(FILE* fd) override;
-
+	
 	void trace(GC*) override {}
 
 	Value bind(Object* receiver) override;
+
+	StringObject* internedName();
 
 };
 

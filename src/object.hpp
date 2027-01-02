@@ -18,6 +18,7 @@ typedef enum {
 	OBJ_INSTANCE,
 	OBJ_BOUND_METHOD,
 	OBJ_BOUND_NATIVE,
+	OBJ_ARRAY,
 } ObjectType;
 
 struct Object {
