@@ -1,6 +1,7 @@
 #ifndef birb_class_h
 #define birb_class_h
 
+#include <string>
 #include <unordered_map>
 
 #include "object.hpp"
@@ -8,17 +9,18 @@
 
 struct ClassObject;
 struct ClosureObject;
-struct InstanceObject;
 struct StringObject;
 
-typedef InstanceObject* (*BirbAllocFn)(ClassObject* cls);
+typedef Object* (*BirbAllocFn)(ClassObject* cls);
 
 struct ClassObject : public Object {
 	StringObject* name;
 	std::unordered_map<StringObject*, Value> methods {};
 	Value init = VALUE_NIL;
 	BirbAllocFn allocator = nullptr;
+	bool sealed = false;
 
+	ClassObject(std::string name);
 	ClassObject(StringObject* name);
 
 	void printDef(FILE* fd) override;

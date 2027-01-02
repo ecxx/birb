@@ -39,6 +39,7 @@ struct BirbVM {
 	GC* gc;
 
 	StringObject* S_INIT;
+	ClassObject* C_ARRAY;
 	
 	std::vector<Value> stack {};
 
@@ -91,7 +92,10 @@ struct BirbVM {
 	InterpretResult invoke(Value prop, int argc, bool isTailCall);
 	InterpretResult invokeSuper(Value prop, int argc, bool isTailCall);
 
+	InterpretResult buildArray(size_t argc);
+
 	void registerNative(NativeObject* object);
+	void registerNativeClass(ClassObject* object);
 
 	void runtimeError(const char* format, ...);
 	void resetStack();

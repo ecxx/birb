@@ -1,5 +1,6 @@
 #include "vm.hpp"
 
+#include "array.hpp"
 #include "builtin.hpp"
 #include "chunk.hpp"
 #include "class.hpp"
@@ -202,10 +203,10 @@ InterpretResult BirbVM::readSuperProperty(Value prop) {
 	Object* o = prop.val._obj;
 	StringObject* property = (StringObject*) o;
 	ClassObject* superClass = (ClassObject*) stackTop().val._obj; stackPop();
-	InstanceObject* inst = (InstanceObject*) stackTop().val._obj; stackPop();
+	Object* inst = stackTop().val._obj; stackPop();
 
 	if (property == S_INIT && superClass->init != VALUE_NIL) {
-		if (superClass->init == VALUE_OBJECT)
+		if (superClass->init.type == VALUE_OBJECT)
 			stackPush(superClass->init.val._obj->bind(inst));
 		else stackPush(superClass->init);
 		return INTERPRET_OK;
@@ -353,7 +354,7 @@ InterpretResult BirbVM::callNative(NativeObject* fn, int argc) {
 
 	NativeFrame frame(this, argc, callee);
 	if (fn->function(frame, fn->userdata)) {
-		if (frame.result.type == VALUE_ERROR) runtimeError(frame.result.val._err);
+		if (frame.result.type == VALUE_ERROR) runtimeError("%s", frame.result.val._err);
 		return INTERPRET_RUNTIME_ERROR;
 	}
 
@@ -365,7 +366,7 @@ InterpretResult BirbVM::callNative(NativeObject* fn, int argc) {
 
 InterpretResult BirbVM::callClass(ClassObject* cls, int argc, bool isTailCall) {
 	size_t callee = stack.size() - argc - 1;
-	InstanceObject* inst = cls->allocator ? cls->allocator(cls) : new InstanceObject(cls);
+	Object* inst = cls->allocator ? cls->allocator(cls) : new InstanceObject(cls);
 	if (inst == nullptr) return INTERPRET_RUNTIME_ERROR;
 	stack[callee] = Value::ofObject(inst);
 
@@ -454,6 +455,19 @@ InterpretResult BirbVM::invokeSuper(Value prop, int argc, bool isTailCall) {
 		return INTERPRET_RUNTIME_ERROR;
 	}
 	return callVal(met->second, argc, isTailCall);
+}
+
+InterpretResult BirbVM::buildArray(size_t argc) {
+	size_t arg0 = stack.size() - argc;
+	ArrayObject* arr = new ArrayObject(C_ARRAY, argc);
+
+	for (size_t i = 0; i < argc; i++) {
+		arr->array[i] = stack[arg0 + i];
+	}
+
+	stack.resize(arg0);
+	stackPush(Value::ofObject(arr));
+	return INTERPRET_OK;
 }
 
 InterpretResult BirbVM::interpret() {
@@ -682,6 +696,10 @@ InterpretResult BirbVM::interpret() {
 				res = readSuperProperty(readConstant());
 				if (res != INTERPRET_OK) return res;
 				break;
+			case OP_ARRAY:
+				res = buildArray(readVarOp());
+				if (res != INTERPRET_OK) return res;
+				break;
 			case OP_RETURN:
 				val = stackPop();
 				if (frames.size() == 1) {
@@ -734,6 +752,11 @@ InterpretResult BirbVM::interpret(std::string source) {
 void BirbVM::registerNative(NativeObject* object) {
 	stackPush(Value::ofObject(object));
 	defineGlobal(Value::ofObject(object->internedName()));
+}
+
+void BirbVM::registerNativeClass(ClassObject* cls) {
+	stackPush(Value::ofObject(cls));
+	defineGlobal(Value::ofObject(cls->name));
 }
 
 void BirbVM::runtimeError(const char* format, ...) {

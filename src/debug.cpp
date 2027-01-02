@@ -127,6 +127,8 @@ size_t debugInst(Chunk* chunk, size_t offset) {
 			return debugInstInvoke("OP_INVOKE_SUPER", chunk, offset);
 		case OP_INVOKE_SUPER_TAIL:
 			return debugInstInvoke("OP_INVOKE_SUPER_TAIL", chunk, offset);
+		case OP_ARRAY:
+			return debugInstVarInt("OP_ARRAY", chunk, offset);
 		default:
 			fprintf(stderr, "Unknown Opcode %d\n", inst);
 			return offset+1;

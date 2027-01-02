@@ -5,6 +5,10 @@
 #include "native.hpp"
 #include "string.hpp"
 
+ClassObject::ClassObject(std::string n) : Object(OBJ_CLASS) {
+	name = StringObject::intern(n.begin(), n.end());
+}
+
 ClassObject::ClassObject(StringObject* n) : Object(OBJ_CLASS) {
 	name = n;
 }

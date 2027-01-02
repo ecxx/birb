@@ -1,48 +1,21 @@
 #include "array.hpp"
 
+#include "class.hpp"
 #include "gc.hpp"
 #include "string.hpp"
 #include "value.hpp"
 
-namespace birbArray {
+ArrayObject::ArrayObject(ClassObject* cls) : ArrayObject(cls, 0) { }
 
-	int append(NativeFrame& frame, void*) {
-		Value receiver = frame.getThis();
-		if (receiver.type != VALUE_OBJECT || receiver.val._obj->type != OBJ_ARRAY) return 1;
-		ArrayObject* arr = (ArrayObject*) receiver.val._obj;
-		if (arr->array.size() + (size_t)frame.argc > BIRB_ARRAY_MAX_SZ) {
-			frame.result = Value::error("Exceeded maximum size of array.");
-			return 1;
-		}
-		for (int i = 0; i < frame.argc; i++) {
-			arr->array.push_back(frame.getArg(i));
-		}
-		return 0;
-	}
-
-	int pop(NativeFrame& frame, void*) {
-		Value receiver = frame.getThis();
-		if (receiver.type != VALUE_OBJECT || receiver.val._obj->type != OBJ_ARRAY) return 1;
-		ArrayObject* arr = (ArrayObject*) receiver.val._obj;
-		if (arr->array.empty()) {
-			frame.result = Value::error("Attempted to pop from empty array.");
-			return 1;
-		}
-		frame.result = arr->array.back();
-		arr->array.pop_back();
-		return 0;
-	}
-
+ArrayObject::ArrayObject(ClassObject* cls, size_t size) : Object(OBJ_ARRAY) {
+	this->cls = cls;
+	array.reserve(std::max((size_t)8, size));
+	array.resize(size);
+	if (!cls->sealed) fields = new std::unordered_map<StringObject*, Value>();
 }
 
-ArrayObject::ArrayObject() : Object(OBJ_ARRAY) {
-	array.reserve(8);
-
-	auto fnAppend = new NativeObject(birbArray::append, -1, "append");
-	methods[fnAppend->internedName()] = Value::ofObject(fnAppend);
-
-	auto fnPop = new NativeObject(birbArray::pop, -1, "pop");
-	methods[fnPop->internedName()] = Value::ofObject(fnPop);
+ArrayObject::~ArrayObject() {
+	if (fields != nullptr) delete fields;
 }
 
 void ArrayObject::printDef(FILE* fd) {
@@ -51,15 +24,25 @@ void ArrayObject::printDef(FILE* fd) {
 
 void ArrayObject::printVal(FILE* fd) {
 	fprintf(fd, "[");
-	array[0].printVal(fd);
-	for (size_t i = 1; i < array.size(); i++) {
-		fprintf(fd, ","); array[i].printVal(fd);
-	}
+	if (array.size() > 0) {
+		array[0].printVal(fd);
+		for (size_t i = 1; i < array.size(); i++) {
+			fprintf(fd, ","); array[i].printVal(fd);
+		}
+	} 
 	fprintf(fd, "]");
 }
 
 void ArrayObject::trace(GC* gc) {
+	gc->mark(cls);
 	for (Value val : array) gc->mark(val);
+
+	if (fields != nullptr) {
+		for (auto &[name, val] : *fields) {
+			gc->mark(name);
+			gc->mark(val);
+		}
+	}
 }
 
 Value ArrayObject::opIndex(Value key) {
@@ -82,8 +65,47 @@ Value ArrayObject::opProperty(Value prop) {
 	Object* o = prop.val._obj;
 	StringObject* property = (StringObject*) o;
 
-	auto met = methods.find(property);
-	if (met != methods.end()) return met->second;
+	if (fields != nullptr) {
+		auto field = fields->find(property);
+		if (field != fields->end()) {
+			return field->second;
+		}
+	}
+
+	auto met = cls->methods.find(property);
+	if (met != cls->methods.end()) return met->second;
 
 	return Value::error("Undefined method %s of array.");
+}
+
+Value ArrayObject::opPropertySet(Value prop, Value val) {
+	if (cls->sealed) return Value::error("Invalid target of '.' operator.");
+
+	Object* o = prop.val._obj;
+	StringObject* property = (StringObject*) o;
+
+	(*fields)[property] = val;
+	return val;
+}
+
+Value ArrayObject::bindProperty(Value prop) {
+
+	Object* o = prop.val._obj;
+	StringObject* property = (StringObject*) o;
+
+	if (fields != nullptr) {
+		auto field = fields->find(property);
+		if (field != fields->end()) {
+			return field->second;
+		}
+	}
+
+	auto met = cls->methods.find(property);
+	if (met != cls->methods.end()) {
+		Value unbound = met->second;
+		if (unbound.type == VALUE_OBJECT) return unbound.val._obj->bind(this);
+		return unbound;
+	}
+
+	return Value::error("Undefined property %s.");
 }

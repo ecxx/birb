@@ -27,7 +27,7 @@ ParseRule rules[] = {
 	[TOKEN_RT_PEREN] 		= {nullptr, 	nullptr,	PREC_NONE},
 	[TOKEN_LT_BRACE] 		= {nullptr, 	nullptr,	PREC_NONE},
 	[TOKEN_RT_BRACE] 		= {nullptr, 	nullptr,	PREC_NONE},
-	[TOKEN_LT_SQUARE] 		= {nullptr, 	P::index,	PREC_MEMBER},
+	[TOKEN_LT_SQUARE] 		= {P::array, 	P::index,	PREC_MEMBER},
 	[TOKEN_RT_SQUARE] 		= {nullptr, 	nullptr,	PREC_NONE},
 	[TOKEN_COMMA] 			= {nullptr,		nullptr,	PREC_NONE},
 	[TOKEN_PERIOD]			= {nullptr, 	P::dot,		PREC_MEMBER},
@@ -615,6 +615,22 @@ void Parser::index() {
 	} else {
 		writeByte(OP_GETINDEX);
 	}
+}
+
+void Parser::array() {
+	size_t argc = 0;
+	if (!check(TOKEN_RT_SQUARE)) {
+		do {
+			expr();
+			argc++;
+		} while (match(TOKEN_COMMA));
+	}
+	if (argc > BIRB_VAR_OP_MAX) {
+		error("Exceeded maximum size of []-initialised array.");
+	} else {
+		writeConstant(OP_ARRAY, argc);
+	}
+	consume(TOKEN_RT_SQUARE, "Expect ']' after array initialiser.");
 }
 
 void Parser::writeReturn() {

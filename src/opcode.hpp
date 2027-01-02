@@ -81,6 +81,8 @@ typedef enum {
 	OP_INVOKE_SUPER,
 	OP_INVOKE_SUPER_TAIL,
 	OP_GETSUPER,
+
+	OP_ARRAY,
 } OpCode;
 
 #endif

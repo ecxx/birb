@@ -45,6 +45,4 @@ struct NativeObject : public Object {
 
 };
 
-void populateDefaultNatives(BirbVM* vm);
-
 #endif
