@@ -4,24 +4,45 @@
 #include "string.hpp"
 #include "value.hpp"
 
-int birbArrayAppend(NativeFrame& frame, void*) {
-	Value receiver = frame.getThis();
-	if (receiver.type != VALUE_OBJECT || receiver.val._obj->type != OBJ_ARRAY) return 1;
-	ArrayObject* arr = (ArrayObject*) receiver.val._obj;
-	if (arr->array.size() + (size_t)frame.argc > BIRB_ARRAY_MAX_SZ) {
-		frame.result = Value::error("Exceeded maximum size of array.");
+namespace birbArray {
+
+	int append(NativeFrame& frame, void*) {
+		Value receiver = frame.getThis();
+		if (receiver.type != VALUE_OBJECT || receiver.val._obj->type != OBJ_ARRAY) return 1;
+		ArrayObject* arr = (ArrayObject*) receiver.val._obj;
+		if (arr->array.size() + (size_t)frame.argc > BIRB_ARRAY_MAX_SZ) {
+			frame.result = Value::error("Exceeded maximum size of array.");
+			return 1;
+		}
+		for (int i = 0; i < frame.argc; i++) {
+			arr->array.push_back(frame.getArg(i));
+		}
+		return 0;
 	}
-	for (int i = 0; i < frame.argc; i++) {
-		arr->array.push_back(frame.getArg(i));
+
+	int pop(NativeFrame& frame, void*) {
+		Value receiver = frame.getThis();
+		if (receiver.type != VALUE_OBJECT || receiver.val._obj->type != OBJ_ARRAY) return 1;
+		ArrayObject* arr = (ArrayObject*) receiver.val._obj;
+		if (arr->array.empty()) {
+			frame.result = Value::error("Attempted to pop from empty array.");
+			return 1;
+		}
+		frame.result = arr->array.back();
+		arr->array.pop_back();
+		return 0;
 	}
-	return 0;
+
 }
 
 ArrayObject::ArrayObject() : Object(OBJ_ARRAY) {
 	array.reserve(8);
 
-	auto fnAppend = new NativeObject(birbArrayAppend, -1, "append");
+	auto fnAppend = new NativeObject(birbArray::append, -1, "append");
 	methods[fnAppend->internedName()] = Value::ofObject(fnAppend);
+
+	auto fnPop = new NativeObject(birbArray::pop, -1, "pop");
+	methods[fnPop->internedName()] = Value::ofObject(fnPop);
 }
 
 void ArrayObject::printDef(FILE* fd) {

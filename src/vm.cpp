@@ -352,7 +352,10 @@ InterpretResult BirbVM::callNative(NativeObject* fn, int argc) {
 	size_t callee = stack.size() - argc - 1;
 
 	NativeFrame frame(this, argc, callee);
-	if (fn->function(frame, fn->userdata)) return INTERPRET_RUNTIME_ERROR;
+	if (fn->function(frame, fn->userdata)) {
+		if (frame.result.type == VALUE_ERROR) runtimeError(frame.result.val._err);
+		return INTERPRET_RUNTIME_ERROR;
+	}
 
 	Value result = frame.result;
 	stack.resize(callee);
